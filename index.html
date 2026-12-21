@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TIJDLIJN: liedjes en foto’s op volgorde</title>
+<meta name="description" content="Hoor een liedje of zie een foto, en leg ze op je tijdlijn. Speel samen met een groot scherm en jullie gsm’s.">
+<meta name="theme-color" content="#161618">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; worker-src blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://*.mzstatic.com; media-src 'self' blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com https://itunes.apple.com https://*.itunes.apple.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='16' fill='%238f74ee'/%3E%3Cpath d='M16 16L5 4.400A16 16 0 0 1 17 0Z' fill='%23fff'/%3E%3Cpath d='M16 16L17 0A16 16 0 0 1 28 5.500Z' fill='%230a3d3c'/%3E%3Cpath d='M16 16L31.500 20A16 16 0 0 1 22 30.800Z' fill='%231244ff'/%3E%3Cpath d='M16 16L22 30.800A16 16 0 0 1 14 31.900Z' fill='%23ff4fc0'/%3E%3Cpath d='M16 16L14 31.900A16 16 0 0 1 8 29.900Z' fill='%23fff21f'/%3E%3Ccircle cx='16' cy='16' r='5.500' fill='%23d9cfe6'/%3E%3Ccircle cx='16' cy='16' r='2.600' fill='%23161618'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@100..150,700..900&family=Schibsted+Grotesk:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<div id="app"><noscript><main class="wait"><p>Dit spel heeft JavaScript nodig.</p></main></noscript></div>
+<canvas id="sparks" aria-hidden="true"></canvas>
+<p class="lostbar" role="status">Verbinding kwijt. We halen je terug…</p>
+
+<dialog id="help" aria-labelledby="help-title">
+  <header><h2 id="help-title" tabindex="-1" autofocus>Speluitleg</h2>
+  <button class="iconbtn" type="button" data-close aria-label="Sluiten"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button></header>
+  <p>Op het grote scherm verschijnt een foto, of er speelt een liedje. Van wanneer is het? Tik op je gsm de plek aan waar het op je tijdlijn hoort, en leg vast.</p>
+  <p>Juist, dan blijft de kaart op je lijn liggen. Fout, dan ben je ze kwijt. Wie eerst genoeg kaarten heeft, wint. Bij een liedje telt het jaar waarin die opname uitkwam.</p>
+  <h3 data-icon="tv">Klaarzetten</h3>
+  <p>Eén persoon is spelleider en gebruikt een laptop, liefst aan de tv. Die persoon zet de foto’s klaar, kiest <b>Nieuw spel</b> en raadt zelf niet mee, want die kent de jaren al. De anderen scannen de code met hun gsm.</p>
+  <h3 data-icon="photos">Foto’s</h3>
+  <p>De foto’s blijven op het toestel van de spelleider. Tijdens het spel gaan ze rechtstreeks naar de gsm’s in de kamer, zonder verborgen gegevens zoals plaats en datum. Het jaartal komt pas mee met het antwoord.</p>
+  <h3 data-icon="spark">Vonken</h3>
+  <p>Typ het liedje en de artiest, of het precieze jaar van een foto. Elk juist antwoord is een vonk waard. Ook wie als enige juist legt, krijgt er een. Met één vonk streep je de helft van de foute plekken weg. Met drie vonken legt het spel de kaart voor jou.</p>
+  <h3 data-icon="shirt">Ploegen</h3>
+  <p>Twee tot vier ploegen, met elk één tijdlijn. Iedereen mag een plek aanwijzen. Elke ronde legt een andere kapitein vast.</p>
+  <h3 data-icon="wifi">Verbinding kwijt?</h3>
+  <p>Scan de code opnieuw. Je krijgt je eigen tijdlijn terug.</p>
+  <button class="btn hot" type="button" data-close>Begrepen</button>
+  <p class="fine">De fragmenten komen van iTunes. Gsm’s en het grote scherm zijn rechtstreeks met elkaar verbonden.</p>
+</dialog>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
