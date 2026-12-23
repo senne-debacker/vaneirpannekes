@@ -77,6 +77,11 @@ export const soundControl = () => {
 /** A field with its picture and its name inside. */
 export const labelled = (input, name, text) => h('div', { class: 'say' }, input, h('label', { for: input.id }, text), icon(name), icon('check'));
 
+/** Four digits are quicker typed over than corrected: a tap selects them all. The wait is for the browser, which puts its cursor there last. */
+export function whole(input) {
+  for (const t of ['focus', 'click']) input.addEventListener(t, () => setTimeout(() => input.setSelectionRange(0, 9)));
+}
+
 export const topbar = (back, middle, right) => h('header', { class: 'bar' },
   h('button', { class: 'btn slim leave', type: 'button', onclick: back[1] }, icon(back[2] ?? 'exit'), h('span', {}, back[0])), middle ?? h('span'), right ?? h('span'));
 
@@ -140,4 +145,30 @@ export function drawSparks(dt) {
     g.setTransform(q, w, -w, q, b.x * d, b.y * d);
     g.fillStyle = b.c; g.fill(SPARKLE);
   }
+}
+
+// ---------------------------------------------------------------- the picture, frame by frame
+
+// Where the light comes from: the disc, or whatever took its place on this screen.
+function spot() {
+  const lamp = cd.el.isConnected ? cd.el : root.querySelector('.snap, .disc, .result');
+  const r = lamp?.getBoundingClientRect();
+  return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height) } : null;
+}
+
+let then = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);   // first, so one mistake below can't stop the picture for good
+  const dt = Math.min(0.1, (now - then) / 1000);
+  then = now;
+  const levels = deck.measure();
+  if (app.screen?.frame && app.view) app.screen.frame(dt, levels);
+  cd.draw(dt, levels);
+  scene.draw(dt, levels, spot(), cd.turn);
+  drawSparks(dt);
+}
+
+export function start() {
+  requestAnimationFrame(frame);
+  setTimeout(() => cd.paint(), 30);   // after the first screen is up
 }

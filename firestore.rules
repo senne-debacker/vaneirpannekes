@@ -1,0 +1,30 @@
+rules_version = '2';
+
+// Plak dit in de Firebase-console bij Firestore Database > Rules (Regels).
+// Insturen kan iedereen met de link. Bekijken en wissen kan alleen de spelleider.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function spelleider() {
+      return request.auth != null && request.auth.token.email == 'spelleider@example.com';
+    }
+
+    match /dozen/{doos} {
+      allow get: if true;               // de openbare sleutel, voor wie de link heeft
+      allow list: if spelleider();
+      allow create: if spelleider()
+        && request.resource.data.keys().hasOnly(['k'])
+        && request.resource.data.k is bytes;
+
+      match /fotos/{foto} {
+        allow create: if foto.matches('^[0-9a-f]{16}$')
+          && request.resource.data.keys().hasOnly(['e', 'd'])
+          && request.resource.data.e is bytes && request.resource.data.e.size() == 65
+          && request.resource.data.d is bytes && request.resource.data.d.size() <= 1000000
+          && exists(/databases/$(db)/documents/dozen/$(doos));
+        // dezelfde foto nog eens, als het antwoord onderweg verloren ging
+        allow update: if request.resource.data == resource.data;
+        allow read, delete: if spelleider();
+      }
+    }
+  }
+}

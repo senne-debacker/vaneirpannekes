@@ -119,3 +119,13 @@ export function path(text) {
   const g = qr(text);
   return { size: g.length, d: g.map((row, y) => row.map((on, x) => (on ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('') };
 }
+
+/** The code as a picture. */
+export function qrCode(text, label = 'QR-code om mee te doen') {
+  const { size, d } = path(text), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', `-3 -3 ${size + 6} ${size + 6}`); s.setAttribute('class', 'qr'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', label);
+  s.setAttribute('shape-rendering', 'crispEdges');
+  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  p.setAttribute('d', d); s.append(p);
+  return s;
+}

@@ -69,7 +69,8 @@ export class Game {
     Object.assign(this, { round: 0, count: this.count ?? 0, card: null, deadline: 0, deck: [], film: [], bag: [], winners: [], last: false });
   }
 
-  setPhotos(photos) { this.photos = photos.filter((p) => isYear(p.y)).map(({ id, y, t }) => ({ id, y, t: t ?? '', photo: true })); }
+  /** Photos without a year, and those you left out, don't play. */
+  setPhotos(photos) { this.photos = photos.filter((p) => isYear(p.y) && p.on !== false).map(({ id, y, t }) => ({ id, y, t: t ?? '', photo: true })); }
 
   configure(next) {
     const s = this.settings;

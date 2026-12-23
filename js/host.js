@@ -9,7 +9,7 @@ import { ERAS, INKS } from './palette.js';
 import { FEWEST, GENRES, GOALS, MAX_PLAYERS, TEAMS, decadeOf, pool } from './engine.js';
 import { spaced } from './net.js';
 import { files } from './photos.js';
-import { path } from './qr.js';
+import { qrCode } from './qr.js';
 import { album } from './album.js';
 
 const send = (msg) => app.session?.send(msg);
@@ -19,15 +19,6 @@ async function stop() {
   if (!app.view?.players.length || app.view.phase === 'over' || await ask('Stoppen met spelen?', 'De kamer sluit voor iedereen en de tijdlijnen zijn weg.', 'Stoppen', 'Verder spelen', 'exit')) { leave(); app.home(); }
 }
 const bar = (middle) => topbar(['Stoppen', stop], middle, soundControl());
-
-export function qrCode(text) {
-  const { size, d } = path(text), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('viewBox', `-3 -3 ${size + 6} ${size + 6}`); s.setAttribute('class', 'qr'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'QR-code om mee te doen');
-  s.setAttribute('shape-rendering', 'crispEdges');
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', d); s.append(p);
-  return s;
-}
 
 // ---------------------------------------------------------------- the lobby
 

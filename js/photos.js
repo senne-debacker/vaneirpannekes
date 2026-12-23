@@ -47,7 +47,7 @@ export function suggest(name, bytes) {
 
 // ---------------------------------------------------------------- smaller, and clean
 
-const BIG = 1800, PHONE = 1000, THUMB = 200;
+const BIG = 1800, PHONE = 1000, THUMB = 200, PEEK = 480, LETTER = 900_000;
 
 function draw(source, w, h, max, square) {
   const c = document.createElement('canvas'), g = c.getContext('2d');
@@ -108,6 +108,18 @@ function sizes(img) {
   return { big, phone, thumb, ratio: w / h };
 }
 
+/** What someone sends in: one clean copy that fits in the letterbox, and a small one to recognise it by. */
+export async function letter(file) {
+  const bytes = new Uint8Array(await file.slice(0, 4 << 20).arrayBuffer()), img = await open(file, bytes);
+  const w = img.naturalWidth ?? img.width, h = img.naturalHeight ?? img.height;
+  if (!w || !h) throw new Error('empty');
+  const large = draw(img, w, h, BIG), peek = draw(large, large.width, large.height, PEEK).toDataURL('image/jpeg', 0.72);
+  let q = 0.84, photo = toBytes(large, q);
+  while (photo.length > LETTER && q > 0.3) photo = toBytes(large, (q -= 0.12));
+  large.width = large.height = 0;
+  return { photo, peek, ratio: w / h, hint: suggest(file.name, bytes) };
+}
+
 const newId = () => `f-${Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 
 // ---------------------------------------------------------------- the box they are kept in
@@ -128,7 +140,11 @@ async function run(stores, mode, work) {
   return new Promise((ok, fail) => { t.oncomplete = () => ok(out?.result); t.onabort = t.onerror = () => fail(t.error); });
 }
 
-/** Everything but the large files, in the order they were added: {id, y, t, hint, thumb, ratio, at}. */
+/**
+ * Everything but the large files, in the order they were added: {id, y, t, hint,
+ * thumb, ratio, at}. A photo someone sent in also has `by`, their name, and
+ * `fresh` until you have looked at it. `on: false` keeps a photo out of the game.
+ */
 export const all = async () => (await run(['cards'], 'readonly', (c) => c.getAll())).sort((a, b) => a.at - b.at);
 /** The two larger sizes. They are kept as plain bytes: Safari refuses to store a Blob in a private window. */
 export async function files(id) {
@@ -151,6 +167,9 @@ export async function add(file, known = null) {
   return card;
 }
 
+/** Whether a photo is in the game. */
+export const plays = (c) => isYear(c.y) && c.on !== false;
+
 /** What a phone may have of a photo. No year and no caption: see the engine. */
 export async function picture(id) {
   const [f, c] = await Promise.all([files(id), run(['cards'], 'readonly', (s) => s.get(id))]);
@@ -164,15 +183,19 @@ export const settle = () => navigator.storage?.persist?.().catch(() => false);
 
 const MAGIC = 'TIJDLIJN1';
 
-/** All photos with their years in one file: nine letters, the length of the list, the list, then the photos. */
-export async function pack() {
-  const cards = await all(), blobs = [], list = [];
-  for (const { id, y, t, hint } of cards) { const { big } = await files(id); blobs.push(big); list.push({ id, y, t, hint, size: big.size }); }
+/**
+ * All photos with their years in one file: nine letters, the length of the list,
+ * the list, then the photos. The keys of your letterbox go along, or a browser
+ * that opens the copy couldn't read what people send in later.
+ */
+export async function pack(boxes = []) {
+  const cards = await all(), blobs = [], list = boxes.map((box) => ({ box, size: 0 }));
+  for (const { id, y, t, hint, by, on, fresh } of cards) { const { big } = await files(id); blobs.push(big); list.push({ id, y, t, hint, by, on, fresh, size: big.size }); }
   const head = new TextEncoder().encode(JSON.stringify(list));
   return new Blob([MAGIC, new Uint32Array([head.length]), head, ...blobs], { type: 'application/octet-stream' });
 }
 
-export async function unpack(file, onEach) {
+export async function unpack(file, onEach, onBox) {
   const from = MAGIC.length;
   if (await file.slice(0, from).text() !== MAGIC) throw new Error('not ours');
   const size = new Uint32Array(await file.slice(from, from + 4).arrayBuffer())[0];
@@ -180,10 +203,11 @@ export async function unpack(file, onEach) {
   const here = new Set((await all()).map((c) => c.id));
   let at = from + 4 + size, n = 0;
   for (const c of list) {
+    if (c.box) { onBox?.(c.box); n++; continue; }
     // Opening the same copy twice doesn't add everything twice.
     if (!/^f-[0-9a-f]{16}$/.test(c.id) || here.has(c.id)) { at += c.size; n++; onEach?.(n, list.length); continue; }
     const y = isYear(c.y) ? c.y : null, hint = isYear(c.hint?.year) ? { year: c.hint.year, from: String(c.hint.from) } : null;
-    await add(file.slice(at, at + c.size, 'image/jpeg'), { id: c.id, y, t: String(c.t ?? '').slice(0, 60), hint });
+    await add(file.slice(at, at + c.size, 'image/jpeg'), { id: c.id, y, t: String(c.t ?? '').slice(0, 60), hint, ...(c.by && { by: String(c.by).slice(0, 24) }), ...(c.on === false && { on: false }), ...(c.fresh && { fresh: true }) });
     at += c.size; n++;
     onEach?.(n, list.length);
   }

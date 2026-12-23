@@ -1,9 +1,9 @@
 // The front door: start a game on the big screen, gather photos, or join with a phone.
 
 import { h, icon } from './dom.js';
-import { app, cd, deck, drawSparks, labelled, leave, root, scene, show, soundControl, store, toast } from './app.js';
+import { app, cd, deck, labelled, leave, root, show, soundControl, start, store, toast } from './app.js';
 import { NAME, TAGLINE } from './config.js';
-import { cleanName, isYear } from './engine.js';
+import { cleanName } from './engine.js';
 import { CODE, GuestSession, HostSession, cleanCode, forgetRoom, interrupted, spaced } from './net.js';
 import * as photos from './photos.js';
 import { album } from './album.js';
@@ -72,7 +72,7 @@ async function home(message) {
         mode('tv', 'Nieuw spel', !old, () => openRoom()),
         mode('photos', 'Foto’s klaarzetten', false, () => album(['Terug', () => home(), 'prev']), total)))), 'home', 0.6);
 
-  const n = (await photos.all().catch(() => [])).filter((c) => isYear(c.y)).length;
+  const n = (await photos.all().catch(() => [])).filter(photos.plays).length;
   if (n) { total.hidden = false; total.textContent = n; total.setAttribute('aria-label', `${n} klaar`); }
 }
 app.home = home;
@@ -155,25 +155,6 @@ for (const e of document.querySelectorAll('[data-icon]')) e.prepend(icon(e.datas
 const dialog = document.getElementById('help');
 dialog.addEventListener('click', (e) => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); });
 
-// Where the light comes from: the disc, or whatever took its place on this screen.
-function spot() {
-  const lamp = cd.el.isConnected ? cd.el : root.querySelector('.snap, .disc, .result');
-  const r = lamp?.getBoundingClientRect();
-  return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height) } : null;
-}
-
-let then = performance.now();
-function frame(now) {
-  requestAnimationFrame(frame);   // first, so one mistake below can't stop the picture for good
-  const dt = Math.min(0.1, (now - then) / 1000);
-  then = now;
-  const levels = deck.measure();
-  if (app.screen?.frame && app.view) app.screen.frame(dt, levels);
-  cd.draw(dt, levels);
-  scene.draw(dt, levels, spot(), cd.turn);
-  drawSparks(dt);
-}
-
 addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 40), { passive: true });
 
 try {
@@ -184,5 +165,4 @@ try {
   console.error(e);
   root.replaceChildren(h('main', { class: 'wait' }, h('p', {}, 'De liedjes laden niet. Laad de pagina opnieuw.')));
 }
-requestAnimationFrame(frame);
-setTimeout(() => cd.paint(), 30);   // after the first screen is up
+start();
