@@ -1,5 +1,5 @@
 // Everything that looks knitted is knitted here, stitch by stitch: the letters,
-// the trimmings, the pictures along the hem and the turning disc. A picture is a
+// the trimmings, the pictures along the hem and the tree in tree.js. A picture is a
 // small chart with one character per stitch, the way a knitting pattern is.
 
 import { WOOL } from './palette.js';
@@ -83,22 +83,31 @@ function lines(text, most) {
 
 /** Knit a word, cut to the stitches it needs. */
 export function word(text, colour, { w = 14, most = 999 } = {}) {
-  const rows = lines(text, most).flatMap((l) => letters(l)), empty = (r) => !r.includes('x');
+  const parts = lines(text, most).map(letters), wide = Math.max(...parts.map((p) => p[0].length)), empty = (r) => !r.includes('x');
+  const rows = parts.flatMap((p) => p.map((r) => '.'.repeat((wide - r.length) >> 1) + r));      // the lines centred under each other
   while (rows.length > 1 && empty(rows[0])) rows.shift();
   while (rows.length > 1 && empty(rows.at(-1))) rows.pop();
   return { canvas: piece(rows, { x: colour }, w), stitches: Math.max(...rows.map((r) => r.length)) };
 }
 
-/** Turn a heading into a knitted one as soon as the letters are there. Without them it just stays text. */
+/**
+ * Turn a heading into a knitted one as soon as the letters are there. Without
+ * them it just stays text. A long one is knitted twice, on one line and folded
+ * for a phone; the stylesheet picks.
+ */
 export function knitted(el, text, { most = 66, colour = WOOL.cream } = {}) {
   el.textContent = text;
   typeface().then((ok) => {
     if (!ok) return;
-    const { canvas, stitches } = word(text, colour, { w: 16, most });
+    const made = [word(text, colour, { w: 16 })];
+    if (made[0].stitches > most) made.push(word(text, colour, { w: 16, most }));
     el.setAttribute('aria-label', text); el.setAttribute('role', el.tagName[0] === 'H' ? 'heading' : 'text');
-    el.classList.add('knitted'); el.style.setProperty('--n', stitches);
-    canvas.setAttribute('aria-hidden', 'true');
-    el.replaceChildren(canvas);
+    el.classList.add('knitted');
+    el.replaceChildren(...made.map(({ canvas, stitches }, i) => {
+      canvas.setAttribute('aria-hidden', 'true'); canvas.style.setProperty('--n', stitches);
+      if (made[1]) canvas.className = i ? 'folded' : 'straight';
+      return canvas;
+    }));
   });
   return el;
 }
@@ -153,10 +162,9 @@ export const TRIM = ['cccccccccccc', 'c.c.c.c.c.c.', '...r.....g..', '..rrr...gg
 // ---------------------------------------------------------------- the sweater: a chart for the whole screen
 
 const LOOKS = {
-  /** First and last screens: a trimmed neck, and a winter evening along the hem. */
+  /** First and last screens: a winter evening along the hem. */
   home(put, cols, rows, taken) {
-    const band = !taken.some((t) => !t.disc && t.top < TRIM.length - 1);  // a low screen has no room for it
-    for (let x = 0; band && x < cols; x++) TRIM.forEach((r, y) => put(x, y, r[x % r.length]));
+    if (!taken) { quiet(put, cols, rows); return; }      // the page scrolls: words would pass over the pictures
     // Nobody stands behind a button: what doesn't fit makes way for something smaller, or for nothing.
     const free = (x, m) => { const y = rows - 2 - m.length; return !taken.some((t) => x < t.right && x + m[0].length > t.left && y < t.bottom && y + m.length > t.top); };
     const row = ['tree', 'sapling', 'deer', 'sapling', 'tree', 'snowman', 'sapling'], gap = 3;
@@ -181,8 +189,8 @@ function quiet(put, cols, rows) {
 }
 const rgba = (hex, a = 255) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), a];
 
-/** One pixel per stitch: its colour, and nothing where the plain sweater shows. taken: places that are covered, in stitches. */
-export function pattern(look, cols, rows, taken = []) {
+/** One pixel per stitch: its colour, and nothing where the plain sweater shows. taken: places that are covered, in stitches; null for a page longer than the screen. */
+export function pattern(look, cols, rows, taken) {
   const px = new Uint8Array(cols * rows * 4), dye = Object.fromEntries(Object.entries({ ...DYES, q: WOOL.tone }).map(([k, v]) => [k, rgba(v, k === 'q' ? 150 : 255)]));
   LOOKS[look]((x, y, c) => { if (dye[c] && x >= 0 && y >= 0 && x < cols && y < rows) px.set(dye[c], (y * cols + x) * 4); }, cols, rows, taken);
   return px;
@@ -199,38 +207,8 @@ export function swatches() {
   };
   css.setProperty('--wool', tile(['xx', 'xx'], { x: WOOL.ground }, WOOL.shade));
   css.setProperty('--felt', tile(['xx', 'xx'], { x: '#113f2e' }, '#0c3324'));
+  css.setProperty('--cord', tile(['x'], { x: WOOL.gold }));
   css.setProperty('--trim', tile(TRIM.map((r) => r.replaceAll('.', 'x')), { ...DYES, x: '#113f2e' }, '#0c3324'));
-}
-
-// ---------------------------------------------------------------- the disc
-
-/** A round piece with an eight-pointed star, in rings like a record, seen straight on. */
-export function disc(size) {
-  const S = Math.round(size), c = sheet(S, S), g = c.getContext('2d'), n = 61, w = S / n, h = w * TALL, rows = Math.ceil(S / h) + 2;
-  const eighth = Math.PI / 4, chart = [];
-  for (let y = 0; y < rows; y++) {
-    let row = '';
-    for (let x = 0; x < n; x++) {
-      const dx = (x + 0.5) * w / S * 2 - 1, dy = (y + 0.2) * h / S * 2 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
-      const fold = Math.abs(((a + Math.PI * 2) % eighth) - eighth / 2);           // 0 on a petal's middle line
-      const off = r * Math.sin(eighth / 2 - fold), along = r * Math.cos(eighth / 2 - fold);
-      const beat = (k, shift = 0) => ((a / (Math.PI * 2) * k + shift) % 1 + 1) % 1;
-      row += r > 0.985 ? 'c'
-        : r > 0.93 ? 'c'
-          : r > 0.8 ? (Math.abs(beat(20) - 0.5) < (0.93 - r) / 0.13 * 0.42 ? 'g' : 'c')     // a ring of trees
-            : r > 0.755 ? 'g'
-              : r > 0.7 ? (beat(28) < 0.5 ? 'y' : 'r')
-                : r > 0.655 ? 'c'
-                  : r > 0.2 ? (off < Math.min((along - 0.2) * 0.62, (0.64 - along) * 0.8) && off > 0.012 + 0.0 * along ? 'c' : r > 0.5 && fold < 0.13 ? 'y' : 'r')
-                    : r > 0.155 ? 'g' : 'c';
-    }
-    chart.push(row);
-  }
-  g.fillStyle = '#3a0407'; g.beginPath(); g.arc(S / 2, S / 2, S / 2, 0, 7); g.fill();
-  work(g, chart, { c: WOOL.cream, r: WOOL.red, g: WOOL.green, y: WOOL.gold }, w, 0, -h * 0.3, '');
-  const cut = (r, op) => { g.globalCompositeOperation = op; g.beginPath(); g.arc(S / 2, S / 2, r, 0, 7); g.fill(); };
-  cut(S / 2 - 1, 'destination-in'); cut(S * 0.052, 'destination-out');
-  return c;
 }
 
 /** What flies about when something goes right: a snowflake of small squares, 100 units wide around 0,0. */

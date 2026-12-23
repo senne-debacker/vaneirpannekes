@@ -90,7 +90,7 @@ De `apiKey` is niet geheim: hij zegt alleen welk project het is. De regels en de
 
 ## De stijl
 
-Alles wat gebreid lijkt, wordt steek voor steek getekend in `js/knit.js`. De motieven staan daar als kleine breipatronen, met één letter per steek. De kleuren van de wol staan in `js/palette.js`.
+Alles wat gebreid lijkt, wordt steek voor steek getekend in `js/knit.js`. De kerstboom die je ziet terwijl een liedje speelt, staat in `js/tree.js`: de lichtjes volgen de muziek. De motieven staan daar als kleine breipatronen, met één letter per steek. De kleuren van de wol staan in `js/palette.js`.
 
 ## Goed om te weten
 

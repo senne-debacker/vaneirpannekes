@@ -121,7 +121,7 @@ export async function album(back) {
   }
 
   /** Which photos to show. Only worth asking once there is something to choose between. */
-  const VIEWS = [['all', 'Alle', () => true], ['fresh', 'Nieuw', (c) => c.fresh], ['in', 'Doet mee', (c) => !out(c)], ['out', 'Doet niet mee', (c) => out(c) && !c.fresh]];
+  const VIEWS = [['all', 'Alle', () => true], ['fresh', 'Nieuw', (c) => c.fresh], ['in', 'Doet mee', (c) => !out(c)], ['out', 'Niet mee', (c) => out(c) && !c.fresh]];
   function filter() {
     if (!cards.some(out)) { only = 'all'; return false; }
     return h('div', { class: 'seg sift', role: 'group', 'aria-label': 'Welke foto’s je ziet' }, VIEWS.map(([key, label, is]) => { const n = cards.filter(is).length; return h('button', { type: 'button', 'aria-pressed': String(only === key), disabled: !n && only !== key, onclick: () => { only = key; grid(); } }, label, h('small', {}, n)); }));

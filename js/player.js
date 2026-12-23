@@ -1,8 +1,8 @@
 // A phone (or tablet, or laptop) that plays along: your own line, and the
-// photo or the disc above it. The music only comes from the big screen.
+// photo above it. The music only comes from the big screen.
 
 import { h, icon } from './dom.js';
-import { app, ask, awake, burst, cd, deck, labelled, leave, list, nameOf, plural, scene, show, sideOf, sides, teamMark, topbar } from './app.js';
+import { app, ask, awake, burst, deck, labelled, leave, list, nameOf, plural, scene, show, sideOf, sides, teamMark, timer, topbar } from './app.js';
 import { Line } from './line.js';
 import { year as yearPiece } from './knit.js';
 import { CONFETTI, ERAS } from './palette.js';
@@ -24,7 +24,7 @@ const bar = (middle, right) => topbar(['Stoppen', quit], middle, right);
 export function lobby() {
   awake(true);
   const body = h('section', { class: 'wait-in' });
-  const screen = show('lobby', h('main', { class: 'waiting' }, bar(), h('div', { class: 'hero' }, cd.el), body), 'home');
+  const screen = show('lobby', h('main', { class: 'waiting' }, bar(), body), 'home');
   screen.update = () => {
     const v = app.view, mine = v.players.find((p) => p.id === v.you), others = v.players.filter((p) => p !== mine);
     body.replaceChildren(...[
@@ -45,13 +45,13 @@ export function game() {
   const ui = {
     round: h('p', { class: 'round' }), purse: h('p', { class: 'purse' }),
     stage: h('section', { class: 'stage', 'aria-live': 'polite' }),
-    clock: h('p', { class: 'clock' }),
     line: h('section', { class: 'line', 'aria-label': 'Je tijdlijn' }),
     foot: h('footer', { class: 'controls' }),
   };
-  const screen = show('game', h('main', { class: 'game playing' }, bar(ui.round, ui.purse), ui.stage, ui.line, ui.foot), 'secret');
-  const line = new Line(ui.line, choose);
-  let pick = null, key = '', tick = '', sent = null, asked = [], miss = '';
+  const time = timer(), screen = show('game', h('main', { class: 'game playing' }, h('div', { class: 'top' }, bar(h('div', { class: 'now' }, ui.round, time.num), ui.purse), time.cord, ui.stage), ui.line, ui.foot), 'secret');
+  // Between the clock and the buttons, which stay where they are while the line scrolls.
+  const line = new Line(ui.line, choose, () => (app.view.phase === 'play' && !ui.foot.hidden ? [ui.line.previousElementSibling.getBoundingClientRect().bottom, ui.foot.getBoundingClientRect().top] : [0, innerHeight]));
+  let pick = null, key = '', sent = null, asked = [], miss = '';
 
   // A field for each spark. Once it is right it shows the full answer and a tick.
   const said = {};
@@ -66,7 +66,7 @@ export function game() {
   const form = h('form', { class: 'guess', novalidate: true, onsubmit: say }, said.title.box, said.artist.box, said.year.box, guessBtn);
   const heard = h('p', { class: 'heard', id: 'heard', role: 'status' });
   const power = (name, cost, does, t) => h('button', { class: 'power', type: 'button', onclick: () => send({ t }) }, icon(name), h('span', { class: 'cost' }, icon('spark'), cost), h('span', { class: 'does' }, does));
-  const dim = power('half', DIM_COST, 'Streep de helft weg', 'dim'), auto = power('wand', AUTO_COST, 'Leg voor mij', 'auto');
+  const dim = power('half', DIM_COST, 'Helft weg', 'dim'), auto = power('wand', AUTO_COST, 'Leg voor mij', 'auto');
   const lockBtn = h('button', { class: 'btn hot lock', type: 'button', onclick: lockIn });
   ui.foot.append(h('div', { class: 'naming' }, form, heard), h('div', { class: 'powers' }, dim, auto), lockBtn);
 
@@ -92,6 +92,7 @@ export function game() {
 
   function paintHeard() {
     const { named, year } = app.view.mine, who = app.view.teams ? 'Jullie hebben' : 'Je hebt';
+    heard.classList.toggle('idle', !miss && !year && !named.title && !named.artist);
     heard.textContent = miss || (app.view.card.photo
       ? (year ? `${app.view.teams ? 'Jullie gokken' : 'Je gokt'} ${year}. Klopt dat precies, dan krijg je een vonk.` : 'Precies juist is een vonk waard.')
       : named.title && named.artist ? `${who} het liedje én de artiest.`
@@ -161,8 +162,7 @@ export function game() {
       const late = v.mine.waiting && h('p', { class: 'late' }, 'Je speelt mee vanaf de volgende kaart.');
       ui.stage.className = `stage listening ${c.photo ? 'looking' : ''}`;
       ui.stage.replaceChildren(...[
-        c.photo ? h('button', { class: 'snap', type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom }, h('span', { class: 'loading' }), h('img', { alt: 'De foto', src: photoOf(c.id)?.data ?? '', hidden: !photoOf(c.id)?.data, onload: (e) => e.target.parentElement?.style.setProperty('--ratio', e.target.naturalWidth / e.target.naturalHeight) }), icon('zoom')) : h('div', { class: 'ring' }, cd.el),
-        ui.clock, late].filter(Boolean));
+        c.photo && h('button', { class: 'snap', type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom }, h('span', { class: 'loading' }), h('img', { alt: 'De foto', src: photoOf(c.id)?.data ?? '', hidden: !photoOf(c.id)?.data, onload: (e) => e.target.parentElement?.style.setProperty('--ratio', e.target.naturalWidth / e.target.naturalHeight) }), icon('zoom')), late].filter(Boolean));
     } else paintReveal(c);
   }
 
@@ -178,13 +178,13 @@ export function game() {
     yearPiece(year, c.y, ERAS[era].hex);
     const pic = c.photo ? photoOf(c.id)?.data : c.art?.replace('100x100', '400x400');
     ui.stage.replaceChildren(
-      h('div', { class: 'disc' }, cd.copy(300), h(c.photo ? 'button' : 'div', c.photo ? { type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom } : {}, h('img', { class: 'art', alt: '', src: pic ?? '' }))),
+      h('div', { class: 'cover' }, h(c.photo ? 'button' : 'div', c.photo ? { type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom } : {}, h('img', { class: 'art', alt: '', src: pic ?? '' }))),
       h('div', { class: 'facts' }, year, (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
         h('p', { class: 'verdict' }, r && icon(r.ok ? 'check' : 'cross'), text),
         r?.exact && h('p', { class: 'verdict' }, icon('spark'), 'Precies het juiste jaar! Een vonk erbij.')));
     scene.reveal(era, !!r?.ok);
     deck.fx(r?.ok ? 'lit' : 'miss');
-    if (r?.ok) setTimeout(() => burst(ui.stage.querySelector('.disc'), 22, [ERAS[era].hex, ...CONFETTI]), 60);
+    if (r?.ok) setTimeout(() => burst(ui.stage.querySelector('.cover'), 22, [ERAS[era].hex, ...CONFETTI]), 60);
     if (r?.solo || r?.exact) setTimeout(() => burst(ui.purse, 18), 350);
   }
 
@@ -208,7 +208,7 @@ export function game() {
     const v = app.view, now = `${v.phase}:${v.card.n}`, fresh = now !== was;
     if (!v.mine) return;
     was = now;
-    if (v.phase === 'play' && fresh) { tick = ''; pick = v.mine.points.find((p) => p.id === v.you)?.gap ?? null; scene.set('secret'); }
+    if (v.phase === 'play' && fresh) { pick = v.mine.points.find((p) => p.id === v.you)?.gap ?? null; scene.set('secret'); }
     if (pick != null && v.mine.dimmed.includes(pick)) pick = null;
     ui.round.textContent = `Ronde ${v.round}`;
     paintStage();
@@ -246,16 +246,9 @@ export function game() {
   };
   screen.frame = (dt) => {
     line.draw(dt);
-    const v = app.view, playing = v.phase === 'play', left = app.deadline ? Math.max(0, app.deadline - performance.now()) : null;
-    Object.assign(cd, { left: left == null || !playing ? null : left / (v.settings.seconds * 1000), busy: false, playing: true, idle: 0 });
-    const text = left == null || !playing ? '' : String(Math.ceil(left / 1000));
-    if (ui.clock.textContent !== text) {
-      ui.clock.textContent = text;
-      ui.clock.classList.toggle('low', left != null && left < 10000);
-      if (left > 0 && left < 5500 && text !== tick) { tick = text; deck.fx('tick'); }
-    }
+    const v = app.view, left = time.tick();
     // Out of time with a gap picked: that pick counts.
-    if (playing && left === 0 && pick != null && !v.mine.locked && leading() && sent !== v.card.n) { sent = v.card.n; lockIn(); }
+    if (left === 0 && pick != null && !v.mine.locked && leading() && sent !== v.card.n) { sent = v.card.n; lockIn(); }
   };
   screen.update();
 }
@@ -266,7 +259,7 @@ export function over() {
   const v = app.view, mine = me(), won = v.winners.includes(mine?.id), names = v.winners.map(nameOf);
   const ranked = [...sides()].sort((a, b) => b.years.length - a.years.length || b.sparks - a.sparks);
   const box = h('section', { class: 'line', 'aria-label': 'Je tijdlijn' });
-  const screen = show('over', h('main', { class: 'over' }, h('div', { class: 'hero' }, cd.el), bar(),
+  const screen = show('over', h('main', { class: 'over' }, bar(),
     h('section', { class: 'result' },
       h('h2', {}, won ? (names.length > 1 ? 'Gedeelde winst!' : v.teams ? 'Jullie winnen!' : 'Je wint!') : `${list(names)} ${names.length > 1 ? 'winnen' : 'wint'}`),
       mine && h('p', {}, `${v.teams ? 'Jullie lijn' : 'Je lijn'}: ${plural(mine.years.length, 'kaart', 'kaarten')}, van ${mine.years[0]} tot ${mine.years.at(-1)}.`),

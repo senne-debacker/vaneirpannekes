@@ -2,7 +2,7 @@
 // answer. It never shows a year before the reveal, though it knows it.
 
 import { h, icon } from './dom.js';
-import { app, ask, awake, burst, calm, cd, deck, leave, list, nameOf, plural, scene, show, sides, soundControl, teamMark, toast, topbar } from './app.js';
+import { app, ask, awake, burst, calm, deck, leave, list, nameOf, plural, scene, show, sides, soundControl, teamMark, timer, toast, topbar } from './app.js';
 import { Line } from './line.js';
 import { year as yearPiece } from './knit.js';
 import { CONFETTI, ERAS } from './palette.js';
@@ -11,8 +11,10 @@ import { spaced } from './net.js';
 import { files } from './photos.js';
 import { qrCode } from './qr.js';
 import { album } from './album.js';
+import { Tree } from './tree.js';
 
 const send = (msg) => app.session?.send(msg);
+const tree = new Tree();
 export const link = () => `${location.origin}${location.pathname}?kamer=${app.view.code}`;
 
 async function stop() {
@@ -98,15 +100,13 @@ export function game() {
   const ui = {
     round: h('p', { class: 'round' }),
     stage: h('section', { class: 'stage', 'aria-live': 'polite' }),
-    ring: h('div', { class: 'ring' }),
-    play: h('button', { class: 'playbtn', type: 'button', onclick: () => deck.toggle() }),
-    clock: h('p', { class: 'clock' }),
+    play: h('button', { class: 'btn pause', type: 'button', onclick: () => deck.toggle() }),
     trouble: h('div', { class: 'trouble' }),
     strip: h('ul', { class: 'strip' }),
     run: h('footer', { class: 'run' }),
   };
-  const screen = show('game', h('main', { class: 'game hosting' }, bar(ui.round), ui.stage, ui.strip, ui.run), 'secret');
-  let key = '', url = null, tick = '';
+  const time = timer(), screen = show('game', h('main', { class: 'game hosting' }, bar(ui.round), time.cord, ui.stage, ui.strip, ui.run), 'secret');
+  let key = '', url = null;
   const card = () => app.view.card;
   const forget = () => { if (url) URL.revokeObjectURL(url); url = null; };
 
@@ -120,19 +120,18 @@ export function game() {
 
   function paintPlay() {
     const c = card();
-    ui.ring.className = `ring ${c.photo ? 'behind' : ''}`;
-    ui.ring.replaceChildren(cd.el, ...(c.photo ? [] : [ui.play]));
     ui.stage.className = `stage listening ${c.photo ? 'looking' : ''}`;
-    ui.stage.replaceChildren(...(c.photo ? [h('div', { class: 'sleeve' }, ui.ring, photo())] : [ui.ring]), ui.clock, ui.trouble);
+    ui.stage.replaceChildren(c.photo ? photo() : tree.el, time.num, ui.trouble);
     if (c.photo) deck.stop(); else deck.play(app.byId.get(c.id));
     trouble();
   }
 
   function trouble() {
-    if (app.view?.phase !== 'play' || card().photo) { ui.trouble.replaceChildren(); return; }
-    ui.play.replaceChildren(icon(deck.state === 'playing' || deck.state === 'loading' ? 'pause' : 'play'));
-    ui.play.setAttribute('aria-label', deck.state === 'playing' ? 'Pauzeer de muziek' : 'Speel de muziek');
-    ui.play.hidden = deck.state === 'failed' || deck.state === 'loading';
+    const song = app.view?.phase === 'play' && !card().photo, going = deck.state === 'playing' || deck.state === 'loading';
+    ui.play.hidden = !song || deck.state === 'failed';
+    if (!song) { ui.trouble.replaceChildren(); return; }
+    ui.play.replaceChildren(icon(going ? 'pause' : 'play'), h('span', {}, going ? 'Pauze' : 'Speel'));
+    ui.play.setAttribute('aria-label', going ? 'Pauzeer de muziek' : 'Speel de muziek');
     ui.trouble.replaceChildren(...(deck.state === 'failed' ? [h('p', {}, 'Dit liedje laadt niet.'), h('button', { class: 'btn slim', type: 'button', onclick: () => send({ t: 'skip' }) }, icon('skip'), 'Ander liedje')] : []));
   }
 
@@ -144,8 +143,8 @@ export function game() {
     const year = h('p', { class: 'bigyear' }), count = yearPiece(year, c.y, ERAS[era].hex);
     const old = ui.stage.querySelector('.bigphoto');
     ui.stage.replaceChildren(
-      c.photo ? h('div', { class: 'sleeve' }, h('div', { class: 'ring behind' }, cd.el), old ?? photo())
-        : h('div', { class: 'disc' }, cd.copy(520), h('img', { class: 'art', alt: '', src: song.art.replace('100x100', '600x600'), width: 300, height: 300 })),
+      c.photo ? old ?? photo()
+        : h('div', { class: 'cover' }, h('img', { class: 'art', alt: '', src: song.art.replace('100x100', '600x600'), width: 300, height: 300 })),
       h('div', { class: 'facts' }, year, (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
         h('p', { class: 'verdict' }, icon(hit.length ? 'check' : 'cross'), hit.length === all.length && all.length > 1 ? 'Iedereen juist!' : hit.length ? `Juist: ${list(hit.map((s) => s.name))}` : 'Niemand juist'),
         exact.length > 0 && h('p', { class: 'verdict' }, icon('spark'), `Precies het jaar: ${list(exact.map((s) => s.name))}`),
@@ -157,7 +156,7 @@ export function game() {
     }
     scene.reveal(era, hit.length > 0);
     deck.fx(hit.length ? 'lit' : 'miss');
-    if (hit.length) setTimeout(() => burst(ui.stage.querySelector('.disc, .sleeve'), 30, [ERAS[era].hex, ...CONFETTI]), 60);
+    if (hit.length) setTimeout(() => burst(ui.stage.querySelector('.cover, .bigphoto'), 30, [ERAS[era].hex, ...CONFETTI]), 60);
   }
 
   function paintStrip() {
@@ -178,7 +177,7 @@ export function game() {
     if (v.phase === 'play') {
       const left = sides().filter((p) => p.online && !p.waiting && !p.locked);
       ui.run.replaceChildren(
-        h('button', { class: 'btn', type: 'button', onclick: () => send({ t: 'skip' }) }, icon('skip'), 'Overslaan'),
+        h('div', { class: 'two' }, ui.play, h('button', { class: 'btn', type: 'button', onclick: () => send({ t: 'skip' }) }, icon('skip'), 'Overslaan')),
         h('p', { class: 'soon' }, !v.players.some((p) => p.online) ? 'Niemand is verbonden. Scan de code opnieuw.' : left.length <= 3 ? `Wacht op ${list(left.map((p) => p.name))}` : `Nog ${left.length} te gaan`),
         h('button', { class: 'btn', type: 'button', onclick: () => send({ t: 'reveal' }) }, icon('eye'), 'Toon het antwoord'));
     } else ui.run.replaceChildren(h('button', { class: 'btn', type: 'button', onclick: invite }, icon('plus'), 'Iemand erbij'), h('span'), h('button', { class: 'btn hot big', type: 'button', onclick: () => send({ t: 'next' }) }, icon(v.last ? 'trophy' : 'arrow'), v.last ? 'Wie wint?' : 'Volgende kaart'));
@@ -204,19 +203,10 @@ export function game() {
   screen.update = () => {
     const v = app.view, k = `${v.phase}:${v.card.n}`;
     ui.round.textContent = `Ronde ${v.round}`;
-    if (k !== key) { key = k; tick = ''; if (v.phase === 'play') { scene.set('secret'); paintPlay(); } else paintReveal(); }
+    if (k !== key) { key = k; if (v.phase === 'play') { scene.set('secret'); paintPlay(); } else paintReveal(); }
     paintStrip(); paintRun();
   };
-  screen.frame = () => {
-    const v = app.view, now = performance.now(), left = app.deadline ? Math.max(0, app.deadline - now) : null, playing = v.phase === 'play';
-    Object.assign(cd, { left: left == null || !playing ? null : left / (v.settings.seconds * 1000), busy: playing && !v.card.photo && deck.state === 'loading', playing: deck.state === 'playing', idle: v.card.photo ? 0.18 : 0 });
-    const text = left == null || !playing ? '' : String(Math.ceil(left / 1000));
-    if (ui.clock.textContent !== text) {
-      ui.clock.textContent = text;
-      ui.clock.classList.toggle('low', left != null && left < 10000);
-      if (left > 0 && left < 5500 && text !== tick) { tick = text; deck.fx('tick'); }
-    }
-  };
+  screen.frame = (dt, levels) => { time.tick(); tree.draw(dt, levels, deck.state); };
   screen.update();
 }
 
@@ -227,7 +217,7 @@ export function over() {
   const ranked = [...sides()].sort((a, b) => b.years.length - a.years.length || b.sparks - a.sparks);
   const crew = v.teams && v.winners.length === 1 ? list(star.members.map(nameOf)) : '';
   const box = h('section', { class: 'line', 'aria-label': `De tijdlijn van ${star?.name}` });
-  const screen = show('over', h('main', { class: 'over' }, h('div', { class: 'hero' }, cd.el), bar(),
+  const screen = show('over', h('main', { class: 'over' }, bar(),
     h('section', { class: 'result' },
       h('h2', {}, names.length > 1 ? `${list(names)} winnen samen` : `${names[0] ?? 'Niemand'} wint`),
       star && h('p', {}, `${crew ? `${crew}: ` : ''}${plural(star.years.length, 'kaart', 'kaarten')}, van ${star.years[0]} tot ${star.years.at(-1)}.`),

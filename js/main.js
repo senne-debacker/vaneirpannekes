@@ -1,8 +1,8 @@
 // The front door: start a game on the big screen, gather photos, or join with a phone.
 
 import { h, icon } from './dom.js';
-import { app, cd, deck, labelled, leave, root, show, soundControl, start, store, toast } from './app.js';
-import { NAME, TAGLINE } from './config.js';
+import { app, deck, labelled, leave, root, show, soundControl, start, store, toast } from './app.js';
+import { NAME } from './config.js';
 import { cleanName } from './engine.js';
 import { CODE, GuestSession, HostSession, cleanCode, forgetRoom, interrupted, spaced } from './net.js';
 import * as photos from './photos.js';
@@ -56,10 +56,9 @@ async function home(message) {
   const mode = (pic, text, hot, act, extra) => h('button', { class: `mode ${hot ? 'hot' : ''}`, type: 'button', onclick: () => { deck.unlock(); act(); } }, icon(pic), text, extra);
 
   show('home', h('main', { class: `home ${known ? 'invited' : ''}` },
-    h('div', { class: 'hero' }, cd.el),
     h('header', { class: 'corner' }, h('button', { class: 'btn slim', type: 'button', onclick: () => document.getElementById('help').showModal() }, icon('help'), 'Speluitleg'), soundControl()),
     h('div', { class: 'desk' },
-      h('div', {}, knitted(h('h1'), NAME), h('p', { class: 'tag' }, TAGLINE)),
+      knitted(h('h1'), NAME),
       message && h('p', { class: 'note', role: 'alert' }, message),
       old && h('div', { class: 'note resume' }, h('p', {}, `Er loopt nog een spel in kamer ${spaced(old.code)}.`), h('div', { class: 'act' },
         h('button', { class: 'btn hot', type: 'button', onclick: () => { deck.unlock(); openRoom(old); } }, icon('play'), 'Verder spelen'),
@@ -82,8 +81,7 @@ app.home = home;
 
 async function connect(text, make) {
   const attempt = (connect.n = (connect.n ?? 0) + 1);
-  show('busy', h('main', { class: 'wait' }, h('div', { class: 'hero' }, cd.el), h('p', { role: 'status' }, text), h('button', { class: 'btn', type: 'button', onclick: () => { connect.n++; home(); } }, icon('cross'), 'Annuleren')), 'home');
-  Object.assign(cd, { busy: true, idle: 0.6 });
+  show('busy', h('main', { class: 'wait' }, h('p', { role: 'status' }, text), h('div', { class: 'cord busy', 'aria-hidden': 'true' }, h('i')), h('button', { class: 'btn', type: 'button', onclick: () => { connect.n++; home(); } }, icon('cross'), 'Annuleren')), 'home');
   try {
     const s = await make((m) => { if (attempt === connect.n) receive(m); });
     if (attempt !== connect.n) { s.leave(); return; }

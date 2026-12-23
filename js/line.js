@@ -13,7 +13,9 @@ const AXIS = 40, MID = 84;   // where the line runs: from the left on phones, fr
 const UPRIGHT = matchMedia('(max-width: 559px), (max-width: 719px) and (min-height: 481px)');
 
 export class Line {
-  constructor(root, onPick) {
+  /** room: gives the part of the screen that nothing covers, as [top, bottom]; the whole screen if there is none. */
+  constructor(root, onPick, room) {
+    this.room = room;
     this.root = root;
     this.onPick = onPick;
     this.nodes = new Map();
@@ -179,7 +181,7 @@ export class Line {
     if (!this.tall) this.root.scrollTo({ left: n.tx - this.root.clientWidth / 2, behavior: smooth });
     else {
       const box = this.root.getBoundingClientRect(), y = box.top + n.ty;
-      const top = 250, bottom = innerHeight - 190;
+      const [from, to] = this.room?.() ?? [0, innerHeight], top = from + 70, bottom = Math.max(top, to - 80);   // with its neighbour above and below
       if (y < top || y > bottom) scrollBy({ top: y < top ? y - top : y - bottom, behavior: smooth });
     }
   }

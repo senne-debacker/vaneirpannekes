@@ -1,10 +1,9 @@
-// What every screen shares: the canvas behind it, the disc, the sound, the
+// What every screen shares: the canvas behind it, the sound, the clock, the
 // connection, and small parts like the bar and the settings.
 
 import { h, icon } from './dom.js';
 import { Deck } from './audio.js';
 import { Scene } from './scene.js';
-import { Disc } from './disc.js';
 import { FLAKE } from './knit.js';
 import { CONFETTI } from './palette.js';
 import { TEAMS } from './engine.js';
@@ -12,7 +11,6 @@ import { TEAMS } from './engine.js';
 export const root = document.getElementById('app');
 export const deck = new Deck();
 export const scene = new Scene(document.getElementById('scene'));
-export const cd = new Disc();
 export const calm = matchMedia('(prefers-reduced-motion: reduce)');
 export const list = (names) => new Intl.ListFormat('nl').format(names);
 export const plural = (n, one, more) => `${n} ${n === 1 ? one : more}`;
@@ -36,7 +34,6 @@ export const store = {
 export function show(name, node, look) {
   app.screen?.close?.();
   app.screen = { name };
-  cd.rest();
   document.body.dataset.screen = name;
   root.replaceChildren(node);
   scrollTo(0, 0);
@@ -88,6 +85,23 @@ export const topbar = (back, middle, right) => h('header', { class: 'bar' },
 const MARKS = ['vinyl', 'cassette', 'radio', 'jukebox'];   // one per team; colour already means decade
 export const teamMark = (k) => [icon(MARKS[k]), TEAMS[k]];
 
+/** The time that is left, as a number and as a thread that gets shorter. Without a time limit both stay away. */
+export function timer() {
+  const num = h('p', { class: 'clock', role: 'timer' }), cord = h('div', { class: 'cord off', 'aria-hidden': 'true' }, h('i'));
+  return { num, cord, tick() {
+    const { phase, settings } = app.view, on = phase === 'play' && app.deadline > 0;
+    const left = on ? Math.max(0, app.deadline - performance.now()) : null, text = on ? String(Math.ceil(left / 1000)) : '';
+    if (on) cord.style.setProperty('--left', (left / (settings.seconds * 1000)).toFixed(4));
+    if (num.textContent !== text) {
+      num.textContent = text;
+      cord.classList.toggle('off', !on);
+      num.classList.toggle('low', on && left < 10000);
+      if (left > 0 && left < 5500) deck.fx('tick');
+    }
+    return left;
+  } };
+}
+
 // ---------------------------------------------------------------- who is who
 
 export const sides = () => app.view.teams ?? app.view.players;
@@ -105,13 +119,13 @@ export function leave() {
 
 // ---------------------------------------------------------------- keeping the screen on
 
-let lamp = null, wanted = false;
+let lock = null, wanted = false;
 /** A phone that falls asleep drops out of the game, and a dark TV is no use to anyone. */
 export async function awake(on) {
   wanted = on;
-  if (!on) { lamp?.release().catch(() => {}); lamp = null; return; }
-  if (lamp || document.visibilityState !== 'visible') return;
-  try { lamp = await navigator.wakeLock?.request('screen'); lamp?.addEventListener('release', () => { lamp = null; }); } catch { /* low battery, or not supported */ }
+  if (!on) { lock?.release().catch(() => {}); lock = null; return; }
+  if (lock || document.visibilityState !== 'visible') return;
+  try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch { /* low battery, or not supported */ }
 }
 document.addEventListener('visibilitychange', () => { if (wanted) awake(true); });
 
@@ -149,16 +163,15 @@ export function drawSparks(dt) {
 
 // ---------------------------------------------------------------- the picture, frame by frame
 
-// Where the light comes from: the disc, or whatever took its place on this screen.
+// Where the light comes from: what this screen is about.
 function spot() {
-  const lamp = cd.el.isConnected ? cd.el : root.querySelector('.snap, .disc, .result');
-  const r = lamp?.getBoundingClientRect();
+  const r = (root.querySelector('.tree, .bigphoto, .snap, .cover') ?? root.querySelector('h1, .result, .wait-in, .line'))?.getBoundingClientRect();
   return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height) } : null;
 }
 
 // Where there are words straight on the wool, it doesn't snow.
-const WORDS = '.desk, .bar > :not(button), .none, .letters-page header, .album-body > .fine, .join > div, .line, .soon, .heard, .late, .clock, .stage.reveal, .send-list, .thanks';
-let words = [], look = 0;
+const WORDS = 'h1, .lead, .safe, .wait p, .bar > :not(button), .none, .letters-page header, .album-body > .fine, .join > div, .line, .soon, .heard, .late, .now, .hosting .clock';
+let words = [], lamp = null, look = 0;
 
 let then = performance.now();
 function frame(now) {
@@ -167,13 +180,9 @@ function frame(now) {
   then = now;
   const levels = deck.measure();
   if (app.screen?.frame && app.view) app.screen.frame(dt, levels);
-  cd.draw(dt, levels);
-  if ((look -= dt) < 0) { look = 0.25; words = [...root.querySelectorAll(WORDS)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight); }
-  scene.draw(dt, levels, spot(), words);
+  if ((look -= dt) < 0) { look = 0.25; lamp = spot(); words = [...root.querySelectorAll(WORDS)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight); }
+  scene.draw(dt, levels, lamp, words);
   drawSparks(dt);
 }
 
-export function start() {
-  requestAnimationFrame(frame);
-  setTimeout(() => cd.paint(), 30);   // after the first screen is up
-}
+export const start = () => requestAnimationFrame(frame);

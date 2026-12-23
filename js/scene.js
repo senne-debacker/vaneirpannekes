@@ -1,6 +1,6 @@
 // The sweater the whole game is played on. It is one sheet of knitting: a chart
 // says which stitches have a colour, snow falls through the rest a stitch at a
-// time, and the disc throws a warm light on it. A bass hit pulls a ripple through
+// time, and what matters on the page throws a warm light on it. A bass hit pulls a ripple through
 // the wool. On the reveal the light takes the colour of the card's decade.
 
 import { ERAS, WOOL, rgb } from './palette.js';
@@ -111,9 +111,9 @@ export class Scene {
   /** The chart for this screen. A stitch past the edge is plain, so one spare row and column will do. */
   #chart() {
     const gl = this.gl, w = gauge(), cols = Math.ceil(innerWidth / w) + 1, rows = Math.floor(innerHeight / (w * TALL)) + 1;
-    const taken = this.look !== 'home' ? [] : [...document.querySelectorAll('.desk > *, .result, .over .line, .home .round-piece, .over .round-piece')]
-      .map((e) => [e.getBoundingClientRect(), e.className === 'round-piece']).filter(([r]) => r.width)
-      .map(([r, disc]) => ({ disc, left: r.left / w - 1, right: r.right / w + 1, top: r.top / (w * TALL) - 1, bottom: r.bottom / (w * TALL) + 1 }));
+    const taken = document.documentElement.scrollHeight > innerHeight + 4 ? null : [...document.querySelectorAll('.desk > *, .result, .over .line, .wait-in')]
+      .map((e) => e.getBoundingClientRect()).filter((r) => r.width)
+      .map((r) => ({ left: r.left / w - 1, right: r.right / w + 1, top: r.top / (w * TALL) - 1, bottom: r.bottom / (w * TALL) + 1 }));
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, pattern(this.look, cols, rows, taken));
   }
 
@@ -134,7 +134,7 @@ export class Scene {
     Object.assign(this.to, { light: strong ? 1.5 : 0.6, eraMix: 1 });
   }
 
-  /** lamp: where the disc is on the page, as {x, y, size} in pixels; null leaves the light where it was. words: the boxes where it shouldn't snow. */
+  /** lamp: where the light comes from, as {x, y, size} in pixels; null leaves it where it was. words: the boxes where it shouldn't snow. */
   draw(dt, levels, lamp, words = []) {
     const calm = this.still.matches, now = this.now, to = this.to, bass = calm ? 0 : levels[0];
     if (lamp) Object.assign(to, { x: lamp.x / innerWidth, y: lamp.y / innerHeight, size: lamp.size / innerHeight });

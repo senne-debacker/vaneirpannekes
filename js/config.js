@@ -2,7 +2,6 @@
 // insturen/index.html zijn de enige andere plekken; die ziet een zoekmachine of
 // een gedeelde link.
 export const NAME = 'Vaneir ne Kwis?';
-export const TAGLINE = 'Hoor een liedje of zie een foto. Van wanneer is het?';
 
 /** Voorvoegsel voor de kamers bij de tussenpersoon van PeerJS. Wijzig dit niet tijdens een spel. */
 export const ROOMS = 'tijdlijn-fotos-v1-';
