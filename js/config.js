@@ -13,6 +13,6 @@ export const ROOMS = 'tijdlijn-fotos-v1-';
  * mag, staat in firestore.rules, en lezen kan alleen met de sleutel op de laptop
  * van de spelleider.
  */
-export const INBOX = { project: '', key: '' };
+export const INBOX = { project: 'vaneirpannekes', key: 'AIzaSyCw3EcjMUlsvUjYFjdVb7jnswmOQBamXBE' };
 /** De naam waarmee de spelleider inlogt bij Firebase. Het is geen echt adres. Hij staat ook in firestore.rules. */
 export const KEEPER = 'spelleider@example.com';
