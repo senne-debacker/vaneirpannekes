@@ -4,8 +4,8 @@
 import { h, icon } from './dom.js';
 import { app, ask, awake, burst, cd, deck, labelled, leave, list, nameOf, plural, scene, show, sideOf, sides, teamMark, topbar } from './app.js';
 import { Line } from './line.js';
-import { yearInk } from './print.js';
-import { ERAS, INKS } from './palette.js';
+import { year as yearPiece } from './knit.js';
+import { CONFETTI, ERAS } from './palette.js';
 import { AUTO_COST, DIM_COST, TEAMS, decadeOf } from './engine.js';
 import { ranks } from './host.js';
 
@@ -24,7 +24,7 @@ const bar = (middle, right) => topbar(['Stoppen', quit], middle, right);
 export function lobby() {
   awake(true);
   const body = h('section', { class: 'wait-in' });
-  const screen = show('lobby', h('main', { class: 'waiting' }, bar(), h('div', { class: 'hero' }, cd.el), body), 'home', 0.6);
+  const screen = show('lobby', h('main', { class: 'waiting' }, bar(), h('div', { class: 'hero' }, cd.el), body), 'home');
   screen.update = () => {
     const v = app.view, mine = v.players.find((p) => p.id === v.you), others = v.players.filter((p) => p !== mine);
     body.replaceChildren(...[
@@ -49,7 +49,7 @@ export function game() {
     line: h('section', { class: 'line', 'aria-label': 'Je tijdlijn' }),
     foot: h('footer', { class: 'controls' }),
   };
-  const screen = show('game', h('main', { class: 'game playing' }, bar(ui.round, ui.purse), ui.stage, ui.line, ui.foot), 'secret', innerWidth < 720 ? 0.5 : 0.6);
+  const screen = show('game', h('main', { class: 'game playing' }, bar(ui.round, ui.purse), ui.stage, ui.line, ui.foot), 'secret');
   const line = new Line(ui.line, choose);
   let pick = null, key = '', tick = '', sent = null, asked = [], miss = '';
 
@@ -173,16 +173,18 @@ export function game() {
       : r.ok ? (r.solo ? `Alleen ${v.teams ? 'jullie hadden' : 'jij had'} het juist. Dat is een extra vonk.` : `Juist! De kaart ligt op ${v.teams ? 'jullie' : 'je'} lijn.`)
         : r.gap == null ? `De tijd is om. ${where}` : `Net niet. ${where}`;
     ui.stage.className = `stage reveal ${r?.ok ? 'ok' : 'no'}`;
-    ui.stage.style.setProperty('--c', ERAS[era].hex); ui.stage.style.setProperty('--ink-year', `url(${yearInk(era)})`);
+    ui.stage.style.setProperty('--c', ERAS[era].hex);
+    const year = h('p', { class: 'bigyear' });
+    yearPiece(year, c.y, ERAS[era].hex);
     const pic = c.photo ? photoOf(c.id)?.data : c.art?.replace('100x100', '400x400');
     ui.stage.replaceChildren(
       h('div', { class: 'disc' }, cd.copy(300), h(c.photo ? 'button' : 'div', c.photo ? { type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom } : {}, h('img', { class: 'art', alt: '', src: pic ?? '' }))),
-      h('div', { class: 'facts' }, h('p', { class: 'bigyear' }, c.y), (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
+      h('div', { class: 'facts' }, year, (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
         h('p', { class: 'verdict' }, r && icon(r.ok ? 'check' : 'cross'), text),
         r?.exact && h('p', { class: 'verdict' }, icon('spark'), 'Precies het juiste jaar! Een vonk erbij.')));
     scene.reveal(era, !!r?.ok);
     deck.fx(r?.ok ? 'lit' : 'miss');
-    if (r?.ok) setTimeout(() => burst(ui.stage.querySelector('.disc'), 22, [ERAS[era].hex, ...INKS[era], '#ffffff']), 60);
+    if (r?.ok) setTimeout(() => burst(ui.stage.querySelector('.disc'), 22, [ERAS[era].hex, ...CONFETTI]), 60);
     if (r?.solo || r?.exact) setTimeout(() => burst(ui.purse, 18), 350);
   }
 
@@ -269,7 +271,7 @@ export function over() {
       h('h2', {}, won ? (names.length > 1 ? 'Gedeelde winst!' : v.teams ? 'Jullie winnen!' : 'Je wint!') : `${list(names)} ${names.length > 1 ? 'winnen' : 'wint'}`),
       mine && h('p', {}, `${v.teams ? 'Jullie lijn' : 'Je lijn'}: ${plural(mine.years.length, 'kaart', 'kaarten')}, van ${mine.years[0]} tot ${mine.years.at(-1)}.`),
       ranks(ranked), h('p', { class: 'fine' }, 'Een nieuw spel begint op het grote scherm.')),
-    box), 'home', 0.6);
+    box), 'home');
   const line = new Line(box, () => {}), thumbs = () => new Map([...app.pictures].map(([id, p]) => [id, p.thumb]));
   const set = () => v.mine && line.set({ cards: v.mine.line, thumbs: thumbs(), ghost: null, pickable: false });
   set();

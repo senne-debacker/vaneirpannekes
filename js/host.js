@@ -4,8 +4,8 @@
 import { h, icon } from './dom.js';
 import { app, ask, awake, burst, calm, cd, deck, leave, list, nameOf, plural, scene, show, sides, soundControl, teamMark, toast, topbar } from './app.js';
 import { Line } from './line.js';
-import { yearInk } from './print.js';
-import { ERAS, INKS } from './palette.js';
+import { year as yearPiece } from './knit.js';
+import { CONFETTI, ERAS } from './palette.js';
 import { FEWEST, GENRES, GOALS, MAX_PLAYERS, TEAMS, decadeOf, pool } from './engine.js';
 import { spaced } from './net.js';
 import { files } from './photos.js';
@@ -63,7 +63,7 @@ export function lobby() {
         h('p', { class: 'code' }, spaced(app.view.code)),
         h('button', { class: 'btn slim', type: 'button', onclick: copy }, icon('link'), 'Link kopiëren'))),
       people),
-    h('section', { class: 'lobby-b' }, panel, go)), 'stage', 0.6);
+    h('section', { class: 'lobby-b' }, panel, go)), 'stage');
 
   screen.update = () => {
     const v = app.view, n = v.players.length;
@@ -105,7 +105,7 @@ export function game() {
     strip: h('ul', { class: 'strip' }),
     run: h('footer', { class: 'run' }),
   };
-  const screen = show('game', h('main', { class: 'game hosting' }, bar(ui.round), ui.stage, ui.strip, ui.run), 'secret', 0.6);
+  const screen = show('game', h('main', { class: 'game hosting' }, bar(ui.round), ui.stage, ui.strip, ui.run), 'secret');
   let key = '', url = null, tick = '';
   const card = () => app.view.card;
   const forget = () => { if (url) URL.revokeObjectURL(url); url = null; };
@@ -140,8 +140,8 @@ export function game() {
     const c = card(), era = decadeOf(c.y), all = sides().filter((s) => s.result);
     const hit = all.filter((s) => s.result.ok), exact = all.filter((s) => s.result.exact), song = c.photo ? null : app.byId.get(c.id);
     ui.stage.className = `stage reveal ${c.photo ? 'looking' : ''} ${hit.length ? 'ok' : 'no'}`;
-    ui.stage.style.setProperty('--c', ERAS[era].hex); ui.stage.style.setProperty('--ink-year', `url(${yearInk(era)})`);
-    const year = h('p', { class: 'bigyear' }, c.y);
+    ui.stage.style.setProperty('--c', ERAS[era].hex);
+    const year = h('p', { class: 'bigyear' }), count = yearPiece(year, c.y, ERAS[era].hex);
     const old = ui.stage.querySelector('.bigphoto');
     ui.stage.replaceChildren(
       c.photo ? h('div', { class: 'sleeve' }, h('div', { class: 'ring behind' }, cd.el), old ?? photo())
@@ -152,12 +152,12 @@ export function game() {
         song && apps(c, song)));
     if (!calm.matches) {
       const from = performance.now(), start = c.y + (Math.random() < 0.5 ? -23 : 23);
-      const spin = (t) => { const k = Math.min(1, (t - from) / 700), e = 1 - (1 - k) ** 3; year.textContent = Math.round(start + (c.y - start) * e); if (k < 1 && year.isConnected) requestAnimationFrame(spin); };
+      const spin = (t) => { const k = Math.min(1, (t - from) / 700), e = 1 - (1 - k) ** 3; count(Math.round(start + (c.y - start) * e)); if (k < 1 && year.isConnected) requestAnimationFrame(spin); };
       requestAnimationFrame(spin);
     }
     scene.reveal(era, hit.length > 0);
     deck.fx(hit.length ? 'lit' : 'miss');
-    if (hit.length) setTimeout(() => burst(ui.stage.querySelector('.disc, .sleeve'), 30, [ERAS[era].hex, ...INKS[era], '#ffffff']), 60);
+    if (hit.length) setTimeout(() => burst(ui.stage.querySelector('.disc, .sleeve'), 30, [ERAS[era].hex, ...CONFETTI]), 60);
   }
 
   function paintStrip() {
@@ -235,7 +235,7 @@ export function over() {
       h('div', { class: 'act' },
         h('button', { class: 'btn hot', type: 'button', onclick: () => { deck.unlock(); send({ t: 'again' }); } }, icon('again'), 'Nog een keer'),
         h('button', { class: 'btn', type: 'button', onclick: () => { leave(); app.home(); } }, icon('home'), 'Naar het begin'))),
-    box), 'home', 0.6);
+    box), 'home');
   const line = new Line(box, () => {});
   if (star) line.set({ cards: star.line, thumbs: new Map([...app.book].map(([id, c]) => [id, c.thumb])), ghost: null, pickable: false });
   screen.frame = (dt) => line.draw(dt);

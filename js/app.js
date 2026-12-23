@@ -5,7 +5,7 @@ import { h, icon } from './dom.js';
 import { Deck } from './audio.js';
 import { Scene } from './scene.js';
 import { Disc } from './disc.js';
-import { STAR } from './print.js';
+import { FLAKE } from './knit.js';
 import { CONFETTI } from './palette.js';
 import { TEAMS } from './engine.js';
 
@@ -33,14 +33,14 @@ export const store = {
 
 // ---------------------------------------------------------------- screens
 
-export function show(name, node, look, horizon) {
+export function show(name, node, look) {
   app.screen?.close?.();
   app.screen = { name };
   cd.rest();
   document.body.dataset.screen = name;
   root.replaceChildren(node);
   scrollTo(0, 0);
-  scene.set(look, horizon);
+  scene.set(look);
   return app.screen;
 }
 
@@ -117,7 +117,7 @@ document.addEventListener('visibilitychange', () => { if (wanted) awake(true); }
 
 // ---------------------------------------------------------------- confetti
 
-const bits = [], SPARKLE = new Path2D(STAR);
+const bits = [], SPARKLE = new Path2D(FLAKE);
 export function burst(el, n = 30, colours = CONFETTI) {
   if (!el || calm.matches) return;
   const r = el.getBoundingClientRect();
@@ -156,6 +156,10 @@ function spot() {
   return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, size: Math.min(r.width, r.height) } : null;
 }
 
+// Where there are words straight on the wool, it doesn't snow.
+const WORDS = '.desk, .bar > :not(button), .none, .letters-page header, .album-body > .fine, .join > div, .line, .soon, .heard, .late, .clock, .stage.reveal, .send-list, .thanks';
+let words = [], look = 0;
+
 let then = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);   // first, so one mistake below can't stop the picture for good
@@ -164,7 +168,8 @@ function frame(now) {
   const levels = deck.measure();
   if (app.screen?.frame && app.view) app.screen.frame(dt, levels);
   cd.draw(dt, levels);
-  scene.draw(dt, levels, spot(), cd.turn);
+  if ((look -= dt) < 0) { look = 0.25; words = [...root.querySelectorAll(WORDS)].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.bottom > 0 && r.top < innerHeight); }
+  scene.draw(dt, levels, spot(), words);
   drawSparks(dt);
 }
 

@@ -7,6 +7,7 @@ import { cleanName } from './engine.js';
 import { CODE, GuestSession, HostSession, cleanCode, forgetRoom, interrupted, spaced } from './net.js';
 import * as photos from './photos.js';
 import { album } from './album.js';
+import { knitted } from './knit.js';
 import * as host from './host.js';
 import * as player from './player.js';
 
@@ -58,7 +59,7 @@ async function home(message) {
     h('div', { class: 'hero' }, cd.el),
     h('header', { class: 'corner' }, h('button', { class: 'btn slim', type: 'button', onclick: () => document.getElementById('help').showModal() }, icon('help'), 'Speluitleg'), soundControl()),
     h('div', { class: 'desk' },
-      h('div', {}, h('h1', {}, NAME), h('p', { class: 'tag' }, TAGLINE)),
+      h('div', {}, knitted(h('h1'), NAME), h('p', { class: 'tag' }, TAGLINE)),
       message && h('p', { class: 'note', role: 'alert' }, message),
       old && h('div', { class: 'note resume' }, h('p', {}, `Er loopt nog een spel in kamer ${spaced(old.code)}.`), h('div', { class: 'act' },
         h('button', { class: 'btn hot', type: 'button', onclick: () => { deck.unlock(); openRoom(old); } }, icon('play'), 'Verder spelen'),
@@ -70,7 +71,7 @@ async function home(message) {
         h('button', { class: `btn wide ${known ? 'hot big' : ''}`, type: 'submit' }, icon('arrow'), 'Meedoen')),
       !known && h('div', { class: 'modes' },
         mode('tv', 'Nieuw spel', !old, () => openRoom()),
-        mode('photos', 'Foto’s klaarzetten', false, () => album(['Terug', () => home(), 'prev']), total)))), 'home', 0.6);
+        mode('photos', 'Foto’s klaarzetten', false, () => album(['Terug', () => home(), 'prev']), total)))), 'home');
 
   const n = (await photos.all().catch(() => [])).filter(photos.plays).length;
   if (n) { total.hidden = false; total.textContent = n; total.setAttribute('aria-label', `${n} klaar`); }
@@ -81,7 +82,7 @@ app.home = home;
 
 async function connect(text, make) {
   const attempt = (connect.n = (connect.n ?? 0) + 1);
-  show('busy', h('main', { class: 'wait' }, h('div', { class: 'hero' }, cd.el), h('p', { role: 'status' }, text), h('button', { class: 'btn', type: 'button', onclick: () => { connect.n++; home(); } }, icon('cross'), 'Annuleren')), 'home', 0.6);
+  show('busy', h('main', { class: 'wait' }, h('div', { class: 'hero' }, cd.el), h('p', { role: 'status' }, text), h('button', { class: 'btn', type: 'button', onclick: () => { connect.n++; home(); } }, icon('cross'), 'Annuleren')), 'home');
   Object.assign(cd, { busy: true, idle: 0.6 });
   try {
     const s = await make((m) => { if (attempt === connect.n) receive(m); });

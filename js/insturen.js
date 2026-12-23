@@ -7,6 +7,7 @@ import { ask, awake, burst, cd, labelled, plural, root, show, start, store, toas
 import { NAME } from './config.js';
 import { OLDEST, isYear } from './engine.js';
 import { letter } from './photos.js';
+import { knitted } from './knit.js';
 import { addressOf, available, boxIn, post, seal } from './inbox.js';
 
 document.title = `Foto’s insturen voor ${NAME}`;
@@ -33,15 +34,15 @@ function front() {
   show('give', h('main', { class: 'home give' },
     h('div', { class: 'hero' }, cd.el),
     h('div', { class: 'desk' },
-      h('div', {}, h('h1', {}, 'Stuur je foto’s in'), h('p', { class: 'tag' }, `Ze doen misschien mee in het spel ${NAME} Oude foto’s zijn extra welkom.`)),
+      h('div', {}, knitted(h('h1'), 'Stuur je foto’s in'), h('p', { class: 'tag' }, `Ze doen misschien mee in het spel ${NAME} Oude foto’s zijn extra welkom.`)),
       h('button', { class: 'btn hot big wide', type: 'button', onclick: pick }, icon('photos'), 'Foto’s kiezen'),
-      h('p', { class: 'safe' }, icon('lock'), 'Alleen de spelleider kan je foto’s zien. Ze vertrekken versleuteld, en zonder de plaats en de datum uit het bestand.'))), 'home', 0.6);
+      h('p', { class: 'safe' }, icon('lock'), 'Alleen de spelleider kan je foto’s zien. Ze vertrekken versleuteld, en zonder de plaats en de datum uit het bestand.'))), 'home');
 }
 
 function stuck(title, text, retry) {
   show('give', h('main', { class: 'home give' }, h('div', { class: 'hero' }, cd.el),
-    h('div', { class: 'desk' }, h('div', {}, h('h1', {}, title), h('p', { class: 'tag' }, text)),
-      retry && h('button', { class: 'btn hot big wide', type: 'button', onclick: retry }, icon('again'), 'Opnieuw proberen'))), 'home', 0.6);
+    h('div', { class: 'desk' }, h('div', {}, knitted(h('h1'), title), h('p', { class: 'tag' }, text)),
+      retry && h('button', { class: 'btn hot big wide', type: 'button', onclick: retry }, icon('again'), 'Opnieuw proberen'))), 'home');
 }
 
 // ---------------------------------------------------------------- the photos to send
@@ -54,7 +55,7 @@ function table() {
   show('letters', h('main', { class: 'give letters-page' },
     h('header', {}, h('h2', {}, 'Van welk jaar zijn ze?'), h('p', { class: 'kicker' }, 'Weet je het niet precies? Typ het jaar dat je denkt. Geen idee? Laat het leeg.')),
     h('div', { class: 'who' }, labelled(ui.name, 'solo', 'Je naam (mag leeg)')),
-    ui.list, ui.go), 'stage', 0.6);
+    ui.list, ui.go), 'stage');
   foot();
 }
 
@@ -138,8 +139,8 @@ async function send() {
 
 function thanks() {
   show('give', h('main', { class: 'home give' }, h('div', { class: 'hero' }, cd.el),
-    h('div', { class: 'desk' }, h('div', { role: 'status' }, h('h1', {}, 'Dankjewel!'), h('p', { class: 'tag' }, `${plural(gone, 'foto is', 'foto’s zijn')} ingestuurd. Welke er meedoen, blijft een verrassing.`)),
-      h('button', { class: 'btn big wide', type: 'button', onclick: pick }, icon('plus'), 'Nog foto’s insturen'))), 'home', 0.6);
+    h('div', { class: 'desk' }, h('div', { role: 'status' }, knitted(h('h1'), 'Dankjewel!'), h('p', { class: 'tag' }, `${plural(gone, 'foto is', 'foto’s zijn')} ingestuurd. Welke er meedoen, blijft een verrassing.`)),
+      h('button', { class: 'btn big wide', type: 'button', onclick: pick }, icon('plus'), 'Nog foto’s insturen'))), 'home');
   setTimeout(() => burst(root.querySelector('h1'), 60), 150);
 }
 

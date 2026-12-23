@@ -12,10 +12,10 @@ export const ERAS = [
   { label: 'jaren 10', hex: '#0fd0cb' },
   { label: 'jaren 20', hex: '#74e45c' },
 ];
-/** A lighter and a deeper ink for each decade, for the grain to fade between. */
-export const INKS = [
-  ['#f0dcc0', '#7a4a2c'], ['#ff9a6b', '#c4127a'], ['#ffc400', '#f0303c'], ['#fbff2b', '#ff6a1c'], ['#ffb3d9', '#8a1fd6'],
-  ['#e0b8ff', '#3b1fd0'], ['#6fd3ff', '#3a12b8'], ['#b4ffe4', '#0b6fd6'], ['#f2ff3d', '#0ba58d'],
-];
-export const CONFETTI = ['#ffffff', '#c8b4ff', '#3fe4ff', '#ff4fc0', '#fff21f'];
+/** The yarn: what the whole room is knitted from. */
+export const WOOL = {
+  ground: '#7c0a11', shade: '#4d0509', tone: '#a01a21',
+  cream: '#fdf0d5', red: '#d8232a', green: '#1f7a4d', pine: '#0f4a33', gold: '#f3b53a', brown: '#b0733c', bark: '#3b1d10',
+};
+export const CONFETTI = [WOOL.cream, WOOL.gold, '#ff5a4e', '#3fae74', '#ffffff'];
 export const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);

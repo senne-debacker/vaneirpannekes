@@ -11,6 +11,14 @@ Een half uur, liefst op 23 december. Dan is er nog een dag om iets te herstellen
 - [ ] Kies *Kopie bewaren*, en kijk of het bestand in je downloads staat.
 - [ ] Sluit de browser, open hem opnieuw. Staan de foto's er nog?
 
+## Insturen, als het spel online staat
+
+- [ ] Kies *Laat insturen*, log in en stuur de link naar één iPhone en één Android-gsm.
+- [ ] Stuur vanaf elke gsm twee foto's in, waarvan één zonder jaartal.
+- [ ] Verschijnen ze op de laptop onder *Nieuw*, met het juiste jaartal en rechtop?
+- [ ] Vink er één aan. Staat het aantal foto's in de kamer juist?
+- [ ] Kies daarna opnieuw *Kopie bewaren*. Daar zit nu ook de sleutel in.
+
 ## Samen, op de wifi thuis
 
 - [ ] Laptop aan de tv. Kun je de kamercode en de foto's lezen vanuit de zetel?

@@ -18,7 +18,7 @@ export async function album(back) {
   const file = h('input', { type: 'file', accept: 'image/*,.heic,.heif', multiple: true, hidden: true, onchange: () => { bring([...file.files]); file.value = ''; } });
   const copy = h('input', { type: 'file', accept: '.tijdlijn', hidden: true, onchange: () => { if (copy.files[0]) restore(copy.files[0]); copy.value = ''; } });
   const count = h('p', { class: 'round' }), body = h('div', { class: 'album-body' });
-  const screen = show('album', h('main', { class: 'album' }, topbar([back[0], () => { stop = true; back[1](); }, back[2]], count), body, file, copy), 'stage', 0.6);
+  const screen = show('album', h('main', { class: 'album' }, topbar([back[0], () => { stop = true; back[1](); }, back[2]], count), body, file, copy), 'stage');
   const here = () => app.screen === screen;
 
   // ---- adding

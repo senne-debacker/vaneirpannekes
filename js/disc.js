@@ -1,19 +1,18 @@
-// The star of the show: a big compact disc, tilted towards you. It turns while a
-// song plays, swells on the beat, and its white rim runs down with the clock.
+// The star of the show: a big knitted disc. It turns while a song plays, swells
+// on the beat, and the thread around it runs down with the clock.
 // There is one disc; it moves from screen to screen.
 
 import { h } from './dom.js';
-import { STAR, disc } from './print.js';
+import { disc } from './knit.js';
 
 const svg = (cls, box, inner) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', cls); s.setAttribute('viewBox', box); s.innerHTML = inner; return s; };
-const glint = (cls) => { const s = svg(`glint ${cls}`, '-50 -50 100 100', `<path d="${STAR}"/>`); s.setAttribute('preserveAspectRatio', 'none'); return s; };
 
 export class Disc {
   constructor() {
     this.face = h('canvas', { class: 'face' });
     this.rim = svg('rim', '-50 -50 100 100', '<circle r="51.800" pathLength="100" transform="rotate(-90)"/>');
     this.arc = this.rim.firstChild;
-    this.el = h('div', { class: 'cd', 'aria-hidden': 'true' }, h('i', { class: 'edge' }), h('div', { class: 'tilt' }, this.face, h('i', { class: 'shine' }), this.rim), glint('one'), glint('two'));
+    this.el = h('div', { class: 'cd', 'aria-hidden': 'true' }, h('div', { class: 'round-piece' }, this.face, this.rim));
     this.turn = 0; this.speed = 0; this.beat = 0; this.spin = 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)');
     this.rest();

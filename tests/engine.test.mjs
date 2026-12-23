@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { GENRES, Game, MAX_PLAYERS, MAX_SPARKS, SCREEN, decadeOf, fits, pool } from '../js/engine.js';
-import { ERAS, INKS } from '../js/palette.js';
+import { ERAS } from '../js/palette.js';
 import { judge } from '../js/match.js';
 
 const songs = Array.from({ length: 160 }, (_, i) => ({ id: i + 1, t: `Song ${i}`, a: `Artist ${i}`, y: 1950 + (i % 76), g: 'pop', art: 'art', url: 'url' }));
@@ -28,7 +28,6 @@ test('fits accepts ties on either side', () => {
 test('every year has a decade with a colour, also from before the first song', () => {
   assert.deepEqual([1890, 1949, 1950, 1999, 2000, 2026, 2031].map(decadeOf), [0, 0, 1, 5, 6, 8, 8]);
   assert.equal(ERAS.length, 9);
-  assert.equal(INKS.length, 9);
 });
 
 test('songs and photos come mixed, in the share that was picked', () => {
