@@ -40,10 +40,11 @@ function settingRows(s) {
     choice('trophy', 'Kaarten om te winnen', 'goal', GOALS.map((g) => [g, String(g)])),
     choice('timer', 'Tijd per kaart', 'seconds', [[30, '30s'], [45, '45s'], [60, '60s'], [90, '90s'], [0, 'Vrij']], s.seconds ? null : 'Het antwoord komt als iedereen klaar is, of als jij het toont.'),
     choice('shirt', 'Ploegen', 'teams', [[0, 'Geen'], [2, '2'], [3, '3'], [4, '4']], s.teams ? 'Elke ploeg deelt één tijdlijn. Iedereen wijst mee, en elke ronde legt een andere kapitein vast.' : null),
-    h('fieldset', {}, h('legend', {}, icon('headphones'), 'Soort muziek', h('small', {}, plural(found({}), 'liedje', 'liedjes'))),
+    choice('note', 'Welke liedjes?', 'list', [['ours', `Onze lijst (${pool(app.songs, { list: 'ours' }).length})`], ['all', `Alle hits (${app.songs.length})`]]),
+    s.list !== 'ours' && h('fieldset', {}, h('legend', {}, icon('headphones'), 'Soort muziek', h('small', {}, plural(found({}), 'liedje', 'liedjes'))),
       h('div', { class: 'genres' }, genre('all', 'Alles', !s.genres.length, []),
         GENRES.map(([key, label]) => { const on = s.genres.includes(key); return genre(key, label, on, on ? s.genres.filter((g) => g !== key) : [...s.genres, key]); }))),
-    h('fieldset', {}, h('legend', {}, icon('calendar'), 'Liedjes uit de jaren'),
+    s.list !== 'ours' && h('fieldset', {}, h('legend', {}, icon('calendar'), 'Liedjes uit de jaren'),
       h('div', { class: 'eras' }, ERAS.slice(1).map((e, k) => {
         const i = k + 1, on = s.decades.includes(i);
         return h('button', { type: 'button', style: { '--c': e.hex }, 'aria-pressed': String(on), 'aria-label': e.label, onclick: () => {
@@ -122,7 +123,8 @@ export function game() {
     const c = card();
     ui.stage.className = `stage listening ${c.photo ? 'looking' : ''}`;
     ui.stage.replaceChildren(c.photo ? photo() : tree.el, time.num, ui.trouble);
-    if (c.photo) deck.stop(); else deck.play(app.byId.get(c.id));
+    const next = app.byId.get(app.session.table?.game.deck.at(-1)?.id);
+    if (c.photo) { deck.stop(); deck.ahead(next); } else deck.play(app.byId.get(c.id), next);
     trouble();
   }
 

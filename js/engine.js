@@ -33,8 +33,9 @@ export const FEWEST = 25;            // songs a choice must leave to play with
 export const OLDEST = 1840;
 export const isYear = (y, now = new Date().getFullYear()) => Number.isInteger(y) && y >= OLDEST && y <= now;
 
-/** The songs that fit the chosen genres and decades. */
-export const pool = (songs, { genres = [], decades = DECADES }) =>
+/** The songs to play with: our own list as it is, or all of them by genre and decade. */
+export const LISTS = ['ours', 'all'];
+export const pool = (songs, { list = 'all', genres = [], decades = DECADES }) => list === 'ours' ? songs.filter((s) => s.ours) :
   songs.filter((s) => decades.includes(decadeOf(s.y)) && (!genres.length || genres.includes(s.g)));
 
 /** Can a card from `year` sit in gap `gap` of a line already sorted by year? */
@@ -50,14 +51,15 @@ export const cleanName = (name) =>
 const face = (c) => (c.photo ? { id: c.id, y: c.y, t: c.t, photo: true } : { id: c.id, y: c.y, t: c.t, a: c.a });
 
 export class Game {
-  /** photos: {id, y, t}, where t is the caption. seen: ids of photos played in earlier games. */
+  /** photos: {id, y, t}, where t is the caption. seen: ids of cards played in earlier games. */
   constructor({ songs, photos = [], seen = [], settings = {}, rng = Math.random, now = Date.now }) {
     this.songs = songs;
     this.setPhotos(photos);
     this.seen = new Set(seen);
     this.rng = rng;
     this.now = now;
-    this.settings = { goal: 10, seconds: 60, mix: 'even', teams: 0, genres: [], decades: [...DECADES] };
+    this.settings = { goal: 10, seconds: 60, mix: 'even', teams: 0, list: 'all', genres: [], decades: [...DECADES] };
+    this.configure({ list: 'ours' });   // unless there is no such list
     this.players = [];
     this.teams = [];
     this.phase = 'lobby';
@@ -79,7 +81,8 @@ export class Game {
     if (Object.hasOwn(MIXES, next.mix ?? '')) s.mix = next.mix;
     if ([0, 2, 3, 4].includes(next.teams) && this.phase === 'lobby') { s.teams = next.teams; this.#muster(); }
     // What to play. A choice that leaves too few songs is refused as a whole.
-    const want = { genres: s.genres, decades: s.decades };
+    const want = { list: s.list, genres: s.genres, decades: s.decades };
+    if (LISTS.includes(next.list)) want.list = next.list;
     if (Array.isArray(next.genres)) want.genres = GENRES.map(([k]) => k).filter((k) => next.genres.includes(k));
     if (Array.isArray(next.decades)) {
       const picked = DECADES.filter((d) => next.decades.includes(d));
@@ -210,9 +213,11 @@ export class Game {
   #song() {
     if (!this.deck.length) {
       const used = this.#used(), fresh = (wish) => pool(this.songs, wish).filter((x) => !used.has(x.id));
-      // A long game can use up a small choice. Then drop the genres, rather than stop.
-      const left = fresh(this.settings);
-      this.deck = this.#spread(left.length ? left : fresh({ ...this.settings, genres: [] }));
+      // A long game can use up a small choice. Then drop the list and the genres, rather than stop.
+      const left = fresh(this.settings), cards = left.length ? left : fresh({ ...this.settings, list: 'all', genres: [] });
+      // Songs from earlier games go to the bottom of the pile, until all have had their turn.
+      if (cards.every((x) => this.seen.has(x.id))) for (const x of cards) this.seen.delete(x.id);
+      this.deck = [true, false].flatMap((heard) => this.#spread(cards.filter((x) => this.seen.has(x.id) === heard)));
     }
     return this.deck.pop();
   }
@@ -222,12 +227,10 @@ export class Game {
     if (!this.film.length && !this.filmed) {
       this.filmed = true;
       let fresh = this.photos.filter((p) => !this.seen.has(p.id));
-      if (!fresh.length) { this.seen.clear(); fresh = [...this.photos]; }
+      if (!fresh.length) { fresh = [...this.photos]; for (const p of fresh) this.seen.delete(p.id); }
       this.film = this.#spread(fresh);
     }
-    const p = this.film.pop();
-    if (p) this.seen.add(p.id);
-    return p;
+    return this.film.pop();
   }
 
   /** Photos and songs come mixed, in small handfuls, so neither runs on for long. */
@@ -237,7 +240,7 @@ export class Game {
       this.bag = this.#shuffle([...Array(photos).fill(true), ...Array(songs).fill(false)]);
     }
     const card = this.bag.pop() ? this.#photo() ?? this.#song() : this.#song() ?? this.#photo();
-    if (card) this.count++;
+    if (card) { this.count++; this.seen.add(card.id); }
     return card;
   }
 

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { GENRES, Game, MAX_PLAYERS, MAX_SPARKS, SCREEN, decadeOf, fits, pool } from '../js/engine.js';
+import { FEWEST, GENRES, Game, MAX_PLAYERS, MAX_SPARKS, SCREEN, decadeOf, fits, pool } from '../js/engine.js';
 import { ERAS } from '../js/palette.js';
 import { judge } from '../js/match.js';
 
@@ -226,6 +226,41 @@ test('settings: nonsense is ignored, and a choice needs enough songs', () => {
   for (let i = 0; i < 20; i++) { if (!g.card.photo) assert.ok([2, 3].includes(decadeOf(g.card.y))); g.skip(); }
 });
 
+test('our own list: it plays by itself, whatever the genres say, and gives way to all songs when it runs out', () => {
+  const marked = songs.map((s, i) => (i % 4 ? s : { ...s, ours: 1 })), mine = new Set(marked.filter((s) => s.ours).map((s) => s.id));
+  const g = make(['a'], { decades: [2, 3], genres: ['pop'] }, { songs: marked, photos: [] });
+  assert.equal(g.settings.list, 'ours');
+  g.start();
+  for (let i = 0; i < mine.size - 2; i++) { assert.ok(mine.has(g.card.id)); assert.equal(g.skip(), true); }
+  g.configure({ list: 'all' });
+  assert.equal(g.settings.list, 'all');
+  g.configure({ list: 'nope' });
+  assert.equal(g.settings.list, 'all');
+  assert.equal(make(['a']).settings.list, 'all', 'no list of our own: all songs');
+  const few = marked.filter((s) => s.ours).slice(0, 26).concat(marked.filter((s) => !s.ours));
+  const h = make(['a'], { goal: 15 }, { songs: few, photos: [] });
+  h.start();
+  const own = h.player('a').line;
+  own.splice(0, own.length, ...few.slice(0, 26));
+  h.deck = [];
+  h.skip();
+  assert.ok(h.card && !h.card.ours);
+});
+
+test('songs from earlier games come back only when the others have had their turn', () => {
+  const marked = songs.slice(0, 40).map((s) => ({ ...s, ours: 1 })), heard = new Set();
+  let seen = [];
+  for (let game = 0; game < 4; game++) {
+    const g = make(['a', 'b', 'c', 'd'], {}, { songs: marked, photos: [], seen });
+    g.start();
+    for (let i = 0; i < 9; i++) { assert.ok(!heard.has(g.card.id), `game ${game}`); heard.add(g.card.id); if (i < 8) g.skip(); }
+    seen = JSON.parse(JSON.stringify([...g.seen]));
+  }
+  const g = make(['a', 'b', 'c', 'd'], {}, { songs: marked, photos: [], seen: marked.map((s) => s.id) });
+  assert.equal(g.start(), true);
+  assert.deepEqual([...g.seen], [g.card.id], 'all heard: everything may come back');
+});
+
 test('teams: one line together, everyone points, the captain locks, and that job goes round', () => {
   const g = make(['a', 'b', 'c', 'd'], { teams: 2 });
   assert.deepEqual(g.players.map((p) => p.team), [0, 1, 0, 1]);
@@ -276,6 +311,7 @@ test('the song list is sound', async () => {
   const keys = GENRES.map(([k]) => k);
   for (const s of list) assert.ok(s.t && s.a && s.y >= 1950 && s.y <= 2026 && s.p.startsWith('https://') && keys.includes(s.g), s.t);
   for (const k of keys) assert.ok(pool(list, { genres: [k] }).length >= 25, k);
+  assert.ok(pool(list, { list: 'ours' }).length >= FEWEST);
 });
 
 test('naming a song forgives spelling, accents and brackets', () => {

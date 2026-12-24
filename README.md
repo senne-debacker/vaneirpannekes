@@ -17,7 +17,7 @@ Er zijn twee pagina's:
 4. **Nieuw spel.** Kies *Nieuw spel* op de laptop. De anderen scannen de QR-code met hun gsm en typen hun naam.
 5. **Raden.** Tik op je gsm de plek op je lijn aan en leg vast. Juist, dan blijft de kaart liggen. Wie eerst genoeg kaarten heeft, wint.
 
-De spelleider raadt niet mee, want die kent de jaren al. In de kamer kies je hoeveel foto's en liedjes er komen, de tijd per kaart, ploegen, en welke muziek.
+De spelleider raadt niet mee, want die kent de jaren al. In de kamer kies je hoeveel foto's en liedjes er komen, de tijd per kaart, ploegen, en welke muziek: *Onze lijst* of *Alle hits*. Kaarten uit een vorig spel komen pas terug als alle andere geweest zijn.
 
 Is een gsm de verbinding kwijt? Scan de code opnieuw, en je eigen tijdlijn is terug. Is de laptop herladen? Kies *Verder spelen*.
 
@@ -95,6 +95,7 @@ Alles wat gebreid lijkt, wordt steek voor steek getekend in `js/knit.js`. De ker
 ## Goed om te weten
 
 - De laptop is het spel. Hou het tabblad open en vooraan, en laat de laptop niet in slaap vallen.
+- *Onze lijst* zijn de liedjes met `"ours":1` in `data/songs.json`. Zet het erbij of haal het weg om de lijst te veranderen; er moeten er minstens 25 overblijven.
 - De liedjes zijn fragmenten van 30 seconden. Bij een liedje telt het jaar waarin die opname uitkwam.
 - Er kunnen 16 mensen meedoen.
 - iPhone-foto's (HEIC) werken in elke browser. Het omzetten gebeurt op de laptop zelf en duurt ongeveer een seconde per foto.

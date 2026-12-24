@@ -43,29 +43,39 @@ export class Deck extends EventTarget {
 
   #set(state) { this.state = state; this.dispatchEvent(new Event('state')); }
 
-  async #buffer(song) {
-    if (this.cache.has(song.id)) return this.cache.get(song.id);
-    const grab = async (url) => {
-      const r = await fetch(url);
-      if (!r.ok) throw new Error(`preview ${r.status}`);
-      return this.ctx.decodeAudioData(await r.arrayBuffer());
-    };
-    let buffer;
-    try {
-      buffer = await grab(song.p);
-    } catch {
-      // Stored address went stale: ask the store for the current one.
-      const r = await fetch(`https://itunes.apple.com/lookup?id=${song.id}&country=${song.c ?? 'US'}`);
-      const url = (await r.json()).results?.[0]?.previewUrl;
-      if (!url?.startsWith('https://')) throw new Error('no preview');
-      buffer = await grab(url);
+  /** The song, ready to play. Asked for twice, it loads once; after a failure it may be asked for again. */
+  #buffer(song) {
+    if (!this.cache.has(song.id)) {
+      const loading = this.#load(song);
+      this.cache.set(song.id, loading);
+      loading.catch(() => this.cache.delete(song.id));
+      if (this.cache.size > 4) this.cache.delete(this.cache.keys().next().value);
     }
-    this.cache.set(song.id, buffer);
-    if (this.cache.size > 4) this.cache.delete(this.cache.keys().next().value);
-    return buffer;
+    return this.cache.get(song.id);
   }
 
-  async play(song) {
+  async #load(song) {
+    // A download can hang halfway without an error, so each one gets a time limit.
+    const get = async (url, seconds) => {
+      const r = await fetch(url, { signal: AbortSignal.timeout?.(seconds * 1000) });
+      if (!r.ok) throw new Error(`preview ${r.status}`);
+      return r;
+    };
+    const grab = async (url, seconds) => this.ctx.decodeAudioData(await (await get(url, seconds)).arrayBuffer());
+    try {
+      return await grab(song.p, 8);
+    } catch {
+      // Try once more, at the current address if the store has a newer one.
+      const now = await get(`https://itunes.apple.com/lookup?id=${song.id}&country=${song.c ?? 'US'}`, 5).then((r) => r.json()).catch(() => null);
+      const url = now?.results?.[0]?.previewUrl;
+      return grab(url?.startsWith('https://') ? url : song.p, 15);
+    }
+  }
+
+  /** Load the next song while there is time, so it starts at once. */
+  ahead(song) { if (song && this.ctx) this.#buffer(song).catch(() => {}); }
+
+  async play(song, next = null) {
     this.stop();
     const ticket = ++this.ticket;
     this.#set('loading');
@@ -76,6 +86,7 @@ export class Deck extends EventTarget {
       this.buffer = buffer;
       this.offset = 0;
       this.#run();
+      this.ahead(next);
     } catch (err) {
       if (ticket === this.ticket) { console.warn('Preview failed', song.id, err); this.#set('failed'); }
     }
