@@ -8,7 +8,7 @@ Er zijn drie pagina's:
 
 - **Het spel**: `https://senne-debacker.github.io/vaneirpannekes/`
 - **Foto's insturen**: `https://senne-debacker.github.io/vaneirpannekes/insturen/`. Die werkt alleen met de volledige link die de spelleider krijgt bij *Laat insturen*.
-- **Screensaver**: `https://senne-debacker.github.io/vaneirpannekes/tv/`. Alleen de gebreide winteravond, voor op de tv. De knoppen verdwijnen vanzelf.
+- **Screensaver**: `https://senne-debacker.github.io/vaneirpannekes/tv/`. Alleen de gebreide winteravond, voor op de tv. De knoppen verdwijnen vanzelf. In de browser waar je foto's staan, toont de knop **Foto's** ze als diavoorstelling, zonder jaartallen. De foto's worden daarbij nergens naartoe gestuurd.
 
 ## Spelen
 

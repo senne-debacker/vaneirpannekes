@@ -1,9 +1,11 @@
-// The screensaver: only the knitting, with the evening passing by. The buttons
-// go away by themselves; a movement, a tap or a key brings them back.
+// The screensaver: only the knitting, with the evening passing by, or with the
+// photos over it. The buttons go away by themselves; a movement, a tap or a key
+// brings them back.
 
 import { h, icon } from './dom.js';
 import { TALL, evening, piece, DYES } from './knit.js';
 import { Scene } from './scene.js';
+import { slides, some } from './slides.js';
 
 // Bigger stitches than in the game: this is looked at from the sofa.
 const stitch = () => Math.max(8, Math.round(Math.min(innerWidth / 84, innerHeight / 42) * 2) / 2);
@@ -22,8 +24,19 @@ async function toggle() {
 }
 const size = h('button', { class: 'btn slim hot', type: 'button', hidden: !can, onclick: toggle });
 const label = () => size.replaceChildren(icon(whole() ? 'small' : 'full'), whole() ? 'Kleiner scherm' : 'Volledig scherm');
-document.getElementById('app').replaceChildren(h('header', { class: 'corner' }, h('a', { class: 'btn slim', href: '../' }, icon('prev'), 'Terug'), size));
+const app = document.getElementById('app');
+let stop = null;
+const album = h('button', { class: 'btn slim', type: 'button', hidden: true, onclick: () => show(!stop) });
+app.replaceChildren(h('header', { class: 'corner' }, h('a', { class: 'btn slim', href: '../' }, icon('prev'), 'Terug'), h('div', { class: 'both' }, album, size)));
 label();
+
+/** With the photos, or only the evening. The address remembers which. */
+function show(on) {
+  if (!on) { stop?.(); stop = null; } else stop ??= slides(app);
+  album.replaceChildren(icon(on ? 'snow' : 'photos'), on ? 'Zonder foto’s' : 'Foto’s');
+  history.replaceState(null, '', on ? '#fotos' : location.pathname);
+}
+some().then((yes) => { album.hidden = !yes; show(yes && location.hash === '#fotos'); });
 
 let idle;
 function wake(ms = 3500) {
@@ -34,7 +47,9 @@ function wake(ms = 3500) {
 for (const e of ['pointermove', 'pointerdown', 'keydown']) addEventListener(e, () => wake());
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { label(); wake(1200); });
 addEventListener('keydown', (e) => { if (e.key === 'f' && !e.metaKey && !e.ctrlKey) toggle(); });
-document.addEventListener('dblclick', (e) => { if (!e.target.closest('.btn')) toggle(); });
+document.addEventListener('dblclick', (e) => { if (!e.target.closest('.btn, .iconbtn')) toggle(); });
+// After a click the space bar is for pausing, not for pressing that same button again.
+addEventListener('click', (e) => { if (e.detail) document.activeElement?.blur(); });
 wake(6000);
 
 // The screen shouldn't go dark after a few minutes.
