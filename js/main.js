@@ -56,7 +56,7 @@ async function home(message) {
   const mode = (pic, text, hot, act, extra) => h('button', { class: `mode ${hot ? 'hot' : ''}`, type: 'button', onclick: () => { deck.unlock(); act(); } }, icon(pic), text, extra);
 
   show('home', h('main', { class: `home ${known ? 'invited' : ''}` },
-    h('header', { class: 'corner' }, h('button', { class: 'btn slim', type: 'button', onclick: () => document.getElementById('help').showModal() }, icon('help'), 'Speluitleg'), soundControl()),
+    h('header', { class: 'corner' }, !known && h('a', { class: 'btn slim to-tv', href: 'tv/' }, icon('snow'), 'Screensaver'), h('button', { class: 'btn slim', type: 'button', onclick: () => document.getElementById('help').showModal() }, icon('help'), 'Speluitleg'), soundControl()),
     h('div', { class: 'desk' },
       knitted(h('h1'), NAME),
       message && h('p', { class: 'note', role: 'alert' }, message),

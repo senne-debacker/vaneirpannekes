@@ -4,7 +4,7 @@
 // the wool. On the reveal the light takes the colour of the card's decade.
 
 import { ERAS, WOOL, rgb } from './palette.js';
-import { LEAN, SLANT, TALL, pattern, swatches } from './knit.js';
+import { LEAN, SLANT, TALL, between, pattern, swatches } from './knit.js';
 
 const VERT = `#version 300 es
 in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
@@ -57,6 +57,7 @@ const LOOKS = {
   home: { snow: 1, light: 1, eraMix: 0 },       // first and last screens
   stage: { snow: 0.3, light: 0.5, eraMix: 0 },   // rooms, photos and setup
   secret: { snow: 0.45, light: 1, eraMix: 0 },  // a card is on the table
+  tv: { snow: 1.1, light: 1.5, eraMix: 0 },     // the screensaver
 };
 const UNIFORMS = ['uRes', 'uFrom', 'uCell', 'uTime', 'uSnow', 'uLight', 'uSize', 'uEraMix', 'uEra', 'uRing', 'uMap', 'uCalm'];
 
@@ -64,8 +65,9 @@ const UNIFORMS = ['uRes', 'uFrom', 'uCell', 'uTime', 'uSnow', 'uLight', 'uSize',
 export const gauge = () => Math.round(Math.max(9, Math.min(15, innerWidth / 116)) * 2) / 2;
 
 export class Scene {
-  constructor(canvas) {
-    this.canvas = canvas;
+  /** stitch: how wide a stitch is, when the page wants something else than the game. */
+  constructor(canvas, stitch = gauge) {
+    this.canvas = canvas; this.gauge = stitch; this.at = 0; this.part = 0;
     this.still = matchMedia('(prefers-reduced-motion: reduce)');
     this.now = { ...LOOKS.home, x: 0.5, y: 0.5, size: 0.5 };
     this.to = { ...this.now };
@@ -103,14 +105,19 @@ export class Scene {
   #size() {
     // Small stitches need the pixels; past 3.2 million they only cost battery.
     const d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.2e6 / (innerWidth * innerHeight))) * this.scale;
-    document.documentElement.style.setProperty('--gauge', `${gauge() * 2}px`);
+    document.documentElement.style.setProperty('--gauge', `${this.gauge() * 2}px`);
     this.canvas.width = Math.round(innerWidth * d);
     this.canvas.height = Math.round(innerHeight * d);
   }
 
   /** The chart for this screen. A stitch past the edge is plain, so one spare row and column will do. */
   #chart() {
-    const gl = this.gl, w = gauge(), cols = Math.ceil(innerWidth / w) + 1, rows = Math.floor(innerHeight / (w * TALL)) + 1;
+    const gl = this.gl, w = this.gauge(), cols = Math.ceil(innerWidth / w) + 1, rows = Math.floor(innerHeight / (w * TALL)) + 1;
+    if (this.look === 'tv') {
+      const now = pattern('tv', cols, rows, this.at);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.part ? between(now, pattern('tv', cols, rows, this.at + 1), this.part) : now);
+      return;
+    }
     const taken = document.documentElement.scrollHeight > innerHeight + 4 ? null : [...document.querySelectorAll('.desk > *, .result, .over .line, .wait-in')]
       .map((e) => e.getBoundingClientRect()).filter((r) => r.width)
       .map((r) => ({ left: r.left / w - 1, right: r.right / w + 1, top: r.top / (w * TALL) - 1, bottom: r.bottom / (w * TALL) + 1 }));
@@ -126,6 +133,14 @@ export class Scene {
     // Once more when the page has settled: the knitted title arrives a moment later.
     clearTimeout(this.later);
     if (look === 'home') this.later = setTimeout(() => this.gl && this.#chart(), 500);
+  }
+
+  /** Let the evening of the screensaver pass by: so many stitches from where it began, one melting into the next. */
+  pass(stitches) {
+    const at = Math.floor(stitches), part = Math.max(0, (stitches - at - 0.8) / 0.2);
+    if (!this.gl || (at === this.at && part === this.part)) return;
+    this.at = at; this.part = part;
+    this.#chart();
   }
 
   /** The light takes the colour of the decade; less of it if you missed. */
@@ -151,7 +166,7 @@ export class Scene {
     this.#adapt(dt);
     if (!this.gl) return; // it just gave up on this machine
 
-    const gl = this.gl, u = this.u, one = (n, v) => gl.uniform1f(u[n], v), W = this.canvas.width, H = this.canvas.height, w = gauge() * W / innerWidth;
+    const gl = this.gl, u = this.u, one = (n, v) => gl.uniform1f(u[n], v), W = this.canvas.width, H = this.canvas.height, w = this.gauge() * W / innerWidth;
     gl.viewport(0, 0, W, H);
     gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uFrom, now.x * W, now.y * H); gl.uniform2f(u.uCell, w, w * TALL);
     one('uTime', this.time); one('uSnow', now.snow); one('uLight', now.light); one('uSize', Math.max(0.1, now.size)); one('uEraMix', now.eraMix);

@@ -161,6 +161,17 @@ export const TRIM = ['cccccccccccc', 'c.c.c.c.c.c.', '...r.....g..', '..rrr...gg
 
 // ---------------------------------------------------------------- the sweater: a chart for the whole screen
 
+let strip;
+/** The winter evening of the screensaver, as one chart whose ends fit together. */
+export function evening() {
+  if (strip) return strip;
+  const row = ['tree', 'sapling', 'deer', 'sapling', 'tree', 'snowman', 'sapling'], wide = 99, tall = 19;
+  const grid = Array.from({ length: tall }, (_, y) => Array.from({ length: wide }, (_, x) => (y > tall - 3 || (y === tall - 3 && (x * 7) % 11 < 4) ? 'c' : '.')));
+  let left = 2;
+  row.forEach((k, i) => { const m = CHARTS[k]; m.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '.') grid[tall - 2 - m.length + y][left + x] = c; })); left += m[0].length + (i < 5 ? 4 : 3); });
+  return (strip = grid.map((r) => r.join('')));
+}
+
 const LOOKS = {
   /** First and last screens: a winter evening along the hem. */
   home(put, cols, rows, taken) {
@@ -179,6 +190,12 @@ const LOOKS = {
   /** Behind panels and photos: the same red on red, for whoever looks twice. */
   stage(put, cols, rows) { quiet(put, cols, rows); },
   secret(put, cols, rows) { quiet(put, cols, rows); },
+  /** The screensaver. at: how many stitches the evening has moved along. */
+  tv(put, cols, rows, at) {
+    const m = evening();
+    quiet(put, cols, rows - m.length - 1);
+    for (let y = 0; y < m.length; y++) for (let x = 0; x < cols; x++) put(x, rows - m.length + y, m[y][(x + at) % m[y].length]);
+  },
 };
 function quiet(put, cols, rows) {
   const { flake, bud } = CHARTS;
@@ -193,6 +210,18 @@ const rgba = (hex, a = 255) => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slic
 export function pattern(look, cols, rows, taken) {
   const px = new Uint8Array(cols * rows * 4), dye = Object.fromEntries(Object.entries({ ...DYES, q: WOOL.tone }).map(([k, v]) => [k, rgba(v, k === 'q' ? 150 : 255)]));
   LOOKS[look]((x, y, c) => { if (dye[c] && x >= 0 && y >= 0 && x < cols && y < rows) px.set(dye[c], (y * cols + x) * 4); }, cols, rows, taken);
+  return px;
+}
+
+/** Halfway from one chart to another. */
+export function between(a, b, f) {
+  const px = new Uint8Array(a.length);
+  for (let i = 0; i < a.length; i += 4) {
+    const p = a[i + 3] * (1 - f), q = b[i + 3] * f;
+    if (!(p + q)) continue;
+    for (let k = 0; k < 3; k++) px[i + k] = Math.round((a[i + k] * p + b[i + k] * q) / (p + q));
+    px[i + 3] = Math.round(p + q);
+  }
   return px;
 }
 

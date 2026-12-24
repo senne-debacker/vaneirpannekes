@@ -4,10 +4,11 @@ Een spel voor de hele familie. Liedjes en familiefoto's komen door elkaar, en ie
 
 Het grote scherm (een laptop, liefst aan de tv) toont de foto of speelt het liedje. Iedereen raadt op de eigen gsm.
 
-Er zijn twee pagina's:
+Er zijn drie pagina's:
 
 - **Het spel**: `https://senne-debacker.github.io/vaneirpannekes/`
 - **Foto's insturen**: `https://senne-debacker.github.io/vaneirpannekes/insturen/`. Die werkt alleen met de volledige link die de spelleider krijgt bij *Laat insturen*.
+- **Screensaver**: `https://senne-debacker.github.io/vaneirpannekes/tv/`. Alleen de gebreide winteravond, voor op de tv. De knoppen verdwijnen vanzelf.
 
 ## Spelen
 
