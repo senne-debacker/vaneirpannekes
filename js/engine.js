@@ -9,8 +9,6 @@
 // team when teams are on. In a team everyone can guess and point at a gap, and
 // one captain per round, taken in turn, locks it in.
 
-import { judge } from './match.js';
-
 export const SCREEN = 'screen';      // the seat of the big screen, which sees everything
 export const MAX_SPARKS = 5;
 export const DIM_COST = 1;
@@ -180,7 +178,7 @@ export class Game {
   #relieve() { if (this.settings.teams && this.phase === 'play') for (const t of this.active()) this.#appoint(t, false); }
 
   #blank() {
-    return { locked: false, gap: null, auto: false, dimmed: [], named: { title: false, artist: false }, year: null, result: null, waiting: false };
+    return { locked: false, gap: null, auto: false, dimmed: [], year: null, result: null, waiting: false };
   }
 
   // ---- Cards --------------------------------------------------------------
@@ -337,25 +335,16 @@ export class Game {
   }
 
   /**
-   * Song: what was typed for the title and the artist. Each right one pays a spark, once.
-   * Photo: the exact year. It is only noted, and judged at the reveal, or you
-   * could try every year until one is right.
+   * Of a photo you may also say the exact year. It is only noted, and judged at
+   * the reveal, or you could try every year until one is right.
    */
   guess(id, said) {
     const p = this.#playing(id);
-    if (!p) return null;
-    if (this.card.photo) {
-      const year = Number(said?.year);
-      if (!isYear(year)) return { year: null };
-      p.year = year;
-      return { year };
-    }
-    const fresh = {};
-    for (const part of ['title', 'artist']) {
-      fresh[part] = !p.named[part] && judge(String(said?.[part] ?? '').slice(0, 80), this.card)[part];
-      if (fresh[part]) { p.named[part] = true; this.#pay(p); }
-    }
-    return fresh;
+    if (!p || !this.card.photo) return null;
+    const year = Number(said?.year);
+    if (!isYear(year)) return { year: null };
+    p.year = year;
+    return { year };
   }
 
   #pay(p) { p.sparks = Math.min(MAX_SPARKS, p.sparks + 1); }
@@ -451,7 +440,6 @@ export class Game {
       you: id,
       mine: me && {
         gap: me.gap, locked: me.locked, dimmed: me.dimmed, waiting: me.waiting, auto: me.auto, year: me.year,
-        named: { title: me.named.title && c?.t, artist: me.named.artist && c?.a },
         line: me.line.map(face),
         result: shown ? me.result : null,
         // Only teammates get to see where the others are pointing.

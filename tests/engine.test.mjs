@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FEWEST, GENRES, Game, MAX_PLAYERS, MAX_SPARKS, SCREEN, decadeOf, fits, pool } from '../js/engine.js';
 import { ERAS } from '../js/palette.js';
-import { judge } from '../js/match.js';
 
 const songs = Array.from({ length: 160 }, (_, i) => ({ id: i + 1, t: `Song ${i}`, a: `Artist ${i}`, y: 1950 + (i % 76), g: 'pop', art: 'art', url: 'url' }));
 const photos = Array.from({ length: 40 }, (_, i) => ({ id: `f-${i}`, y: 1931 + i * 2, t: `Foto ${i}` }));
@@ -131,17 +130,13 @@ test('running out of time counts as a miss, and there can be no limit at all', (
   assert.equal(g.view('a').left, null);
 });
 
-test('sparks for a song: named once each, capped, and spent on hints', () => {
+test('sparks are capped, and spent on hints; a song has nothing to guess', () => {
   const g = make(['a', 'b']);
   g.start(); until(g, false);
-  assert.deepEqual(g.guess('a', { title: g.card.a, artist: g.card.t }), { title: false, artist: false }, 'each field only counts for itself');
-  assert.deepEqual(g.guess('a', { title: g.card.t }), { title: true, artist: false });
-  assert.equal(g.view('a').mine.named.title, g.card.t, 'you see what you got right');
-  assert.equal(g.view('b').mine.named.title, false, 'and nobody else does');
-  assert.deepEqual(g.guess('a', { title: g.card.t, artist: 'nobody at all' }), { title: false, artist: false });
-  assert.deepEqual(g.guess('b', null), { title: false, artist: false });
-  g.guess('a', { artist: g.card.a });
-  assert.equal(g.player('a').sparks, 2);
+  assert.equal(g.guess('a', { title: g.card.t, artist: g.card.a, year: g.card.y }), null);
+  assert.equal(g.view('a').mine.year, null);
+  assert.equal(g.player('a').sparks, 0);
+  g.player('a').sparks = 2;
   assert.equal(g.auto('a'), false);
   g.player('a').line = [1951, 1961, 1971, 1981, 1991, 2001, 2011].map((y, i) => ({ id: 900 + i, y }));
   assert.equal(g.dim('a'), true);
@@ -312,11 +307,4 @@ test('the song list is sound', async () => {
   for (const s of list) assert.ok(s.t && s.a && s.y >= 1950 && s.y <= 2026 && s.p.startsWith('https://') && keys.includes(s.g), s.t);
   for (const k of keys) assert.ok(pool(list, { genres: [k] }).length >= 25, k);
   assert.ok(pool(list, { list: 'ours' }).length >= FEWEST);
-});
-
-test('naming a song forgives spelling, accents and brackets', () => {
-  const song = { t: 'Je t’aime (moi non plus)', a: 'Jane Birkin & Serge Gainsbourg' };
-  assert.ok(judge('je taime', song).title);
-  assert.ok(judge('serge gainsbourgh', song).artist);
-  assert.ok(!judge('something else', song).title);
 });

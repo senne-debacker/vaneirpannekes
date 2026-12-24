@@ -98,7 +98,7 @@ export class Table {
       case 'point': g.point(id, msg.gap); break;
       case 'dim': g.dim(id); break;
       case 'auto': g.auto(id); break;
-      case 'guess': { const hit = g.guess(id, msg); if (hit) this.seats.get(id)?.({ t: 'guess', ...hit }); break; }
+      case 'guess': { const heard = g.guess(id, msg); if (heard) this.seats.get(id)?.({ t: 'guess', ...heard }); break; }
       case 'team': if (host || (msg.id ?? id) === id) g.setTeam(msg.id ?? id, msg.team); break;
       default: if (!host || !this.#lead(msg)) return;
     }

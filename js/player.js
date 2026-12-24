@@ -51,24 +51,18 @@ export function game() {
   const time = timer(), screen = show('game', h('main', { class: 'game playing' }, h('div', { class: 'top' }, bar(h('div', { class: 'now' }, ui.round, time.num), ui.purse), time.cord, ui.stage), ui.line, ui.foot), 'secret');
   // Between the clock and the buttons, which stay where they are while the line scrolls.
   const line = new Line(ui.line, choose, () => (app.view.phase === 'play' && !ui.foot.hidden ? [ui.line.previousElementSibling.getBoundingClientRect().bottom, ui.foot.getBoundingClientRect().top] : [0, innerHeight]));
-  let pick = null, key = '', sent = null, asked = [], miss = '';
+  let pick = null, key = '', sent = null, miss = '';
 
-  // A field for each spark. Once it is right it shows the full answer and a tick.
-  const said = {};
-  for (const [part, name, label] of [['title', 'note', 'Liedje'], ['artist', 'mic', 'Artiest'], ['year', 'calendar', 'Welk jaar precies?']]) {
-    const input = h('input', { id: `say-${part}`, placeholder: ' ', maxlength: part === 'year' ? '4' : '80', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'send', 'aria-describedby': 'heard', ...(part === 'year' && { inputmode: 'numeric' }),
-      oninput: () => { if (part === 'year') input.value = input.value.replace(/\D/g, ''); input.removeAttribute('aria-invalid'); if (miss) { miss = ''; paintHeard(); } } });
-    said[part] = { input, box: labelled(input, name, label) };
-  }
-  const parts = () => (app.view.card.photo ? ['year'] : ['title', 'artist']);
-  const open = () => parts().filter((part) => !app.view.mine.named[part]);
-  const guessBtn = h('button', { class: 'btn', type: 'submit' }, icon('arrow'), h('span', {}, 'Raad'));
-  const form = h('form', { class: 'guess', novalidate: true, onsubmit: say }, said.title.box, said.artist.box, said.year.box, guessBtn);
+  // With a photo you can also name the exact year, for a spark.
+  const year = h('input', { id: 'say-year', placeholder: ' ', maxlength: '4', autocomplete: 'off', inputmode: 'numeric', enterkeyhint: 'send', 'aria-describedby': 'heard',
+    oninput: () => { year.value = year.value.replace(/\D/g, ''); year.removeAttribute('aria-invalid'); if (miss) { miss = ''; paintHeard(); } } });
+  const form = h('form', { class: 'guess', novalidate: true, onsubmit: say }, labelled(year, 'calendar', 'Welk jaar?'), h('button', { class: 'btn', type: 'submit' }, icon('arrow'), h('span', {}, 'Raad')));
   const heard = h('p', { class: 'heard', id: 'heard', role: 'status' });
   const power = (name, cost, does, t) => h('button', { class: 'power', type: 'button', onclick: () => send({ t }) }, icon(name), h('span', { class: 'cost' }, icon('spark'), cost), h('span', { class: 'does' }, does));
   const dim = power('half', DIM_COST, 'Helft weg', 'dim'), auto = power('wand', AUTO_COST, 'Leg voor mij', 'auto');
   const lockBtn = h('button', { class: 'btn hot lock', type: 'button', onclick: lockIn });
-  ui.foot.append(h('div', { class: 'naming' }, form, heard), h('div', { class: 'powers' }, dim, auto), lockBtn);
+  const naming = h('div', { class: 'naming' }, form, heard);
+  ui.foot.append(naming, h('div', { class: 'powers' }, dim, auto), lockBtn);
 
   function choose(g) {
     const v = app.view;
@@ -85,19 +79,13 @@ export function game() {
   }
   function say(e) {
     e.preventDefault();
-    asked = open().filter((part) => said[part].input.value.trim());
-    if (asked.length) send({ t: 'guess', ...Object.fromEntries(asked.map((part) => [part, said[part].input.value])) });
-    else said[open()[0]]?.input.focus();
+    if (year.value) send({ t: 'guess', year: year.value }); else year.focus();
   }
 
   function paintHeard() {
-    const { named, year } = app.view.mine, who = app.view.teams ? 'Jullie hebben' : 'Je hebt';
-    heard.classList.toggle('idle', !miss && !year && !named.title && !named.artist);
-    heard.textContent = miss || (app.view.card.photo
-      ? (year ? `${app.view.teams ? 'Jullie gokken' : 'Je gokt'} ${year}. Klopt dat precies, dan krijg je een vonk.` : 'Precies juist is een vonk waard.')
-      : named.title && named.artist ? `${who} het liedje én de artiest.`
-        : named.title ? `${who} het liedje. De artiest is nog een vonk waard.`
-          : named.artist ? `${who} de artiest. Het liedje is nog een vonk waard.` : 'Elk juist antwoord is een vonk waard.');
+    const said = app.view.mine.year;
+    heard.classList.toggle('idle', !miss && !said);
+    heard.textContent = miss || (said ? `${app.view.teams ? 'Jullie gokken' : 'Je gokt'} ${said}. Klopt dat precies, dan krijg je een vonk.` : 'Precies juist is een vonk waard.');
   }
 
   const thumbs = () => new Map([...app.pictures].map(([id, p]) => [id, p.thumb]));
@@ -120,14 +108,7 @@ export function game() {
     ui.purse.replaceChildren(icon('spark'), h('b', {}, s.sparks), h('span', { class: 'does' }, s.sparks === 1 ? 'vonk' : 'vonken'));
     ui.foot.hidden = !playing;
     if (!playing) return;
-    for (const [part, { input, box }] of Object.entries(said)) {
-      const got = m.named[part];
-      box.hidden = !parts().includes(part);
-      box.classList.toggle('done', !!got);
-      input.readOnly = !!got;
-      if (got) { input.value = got; input.removeAttribute('aria-invalid'); }
-    }
-    guessBtn.hidden = !v.card.photo && !!m.named.title && !!m.named.artist;
+    naming.hidden = !v.card.photo;
     dim.disabled = m.locked || m.dimmed.length > 0 || s.sparks < DIM_COST || m.line.length < 2;
     auto.disabled = m.locked || s.sparks < AUTO_COST;
     dim.hidden = auto.hidden = !leading();
@@ -157,8 +138,8 @@ export function game() {
     if (v.phase === 'play') {
       miss = '';
       document.querySelector('dialog.zoom')?.close();
-      for (const { input } of Object.values(said)) { input.value = ''; input.removeAttribute('aria-invalid'); }
-      if (c.photo && v.mine.year) said.year.input.value = v.mine.year;
+      year.value = v.mine.year ?? '';
+      year.removeAttribute('aria-invalid');
       const late = v.mine.waiting && h('p', { class: 'late' }, 'Je speelt mee vanaf de volgende kaart.');
       ui.stage.className = `stage listening ${c.photo ? 'looking' : ''}`;
       ui.stage.replaceChildren(...[
@@ -174,12 +155,12 @@ export function game() {
         : r.gap == null ? `De tijd is om. ${where}` : `Net niet. ${where}`;
     ui.stage.className = `stage reveal ${r?.ok ? 'ok' : 'no'}`;
     ui.stage.style.setProperty('--c', ERAS[era].hex);
-    const year = h('p', { class: 'bigyear' });
-    yearPiece(year, c.y, ERAS[era].hex);
+    const big = h('p', { class: 'bigyear' });
+    yearPiece(big, c.y, ERAS[era].hex);
     const pic = c.photo ? photoOf(c.id)?.data : c.art?.replace('100x100', '400x400');
     ui.stage.replaceChildren(
       h('div', { class: 'cover' }, h(c.photo ? 'button' : 'div', c.photo ? { type: 'button', 'aria-label': 'Bekijk de foto groot', onclick: zoom } : {}, h('img', { class: 'art', alt: '', src: pic ?? '' }))),
-      h('div', { class: 'facts' }, year, (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
+      h('div', { class: 'facts' }, big, (c.t || !c.photo) && h('h2', {}, c.t), c.a && h('p', { class: 'by' }, c.a),
         h('p', { class: 'verdict' }, r && icon(r.ok ? 'check' : 'cross'), text),
         r?.exact && h('p', { class: 'verdict' }, icon('spark'), 'Precies het juiste jaar! Een vonk erbij.')));
     scene.reveal(era, !!r?.ok);
@@ -222,26 +203,9 @@ export function game() {
     }
     paintLine(null);
   };
-  screen.guess = (hit) => {
-    if ('year' in hit) {
-      miss = hit.year ? '' : 'Dat is geen jaartal. Probeer het opnieuw.';
-      if (hit.year) { deck.fx('pick'); said.year.input.blur(); } else said.year.input.setAttribute('aria-invalid', 'true');
-      paintHeard();
-      return;
-    }
-    const right = asked.filter((part) => hit[part]), wrong = asked.filter((part) => !hit[part] && !app.view.mine.named[part]);
-    const name = { title: 'het liedje', artist: 'de artiest' };
-    miss = wrong.length === 2 ? 'Geen van beide is juist. Probeer nog eens.'
-      : wrong.length ? `${right.length ? `Je hebt ${name[right[0]]}. ` : ''}Dat is niet ${name[wrong[0]]}. Probeer nog eens.` : '';
-    if (right.length) { deck.fx('spark'); burst(ui.purse, 16 * right.length); } else if (wrong.length) deck.fx('nope');
-    for (const part of wrong) {
-      const { input, box } = said[part];
-      input.setAttribute('aria-invalid', 'true');
-      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
-    }
-    // Carry on typing where there is still a spark to earn.
-    const next = wrong[0] ?? open().find((part) => !right.includes(part));
-    if (next) { said[next].input.focus(); said[next].input.select(); }
+  screen.guess = (said) => {
+    miss = said.year ? '' : 'Dat is geen jaartal. Probeer het opnieuw.';
+    if (said.year) { deck.fx('pick'); year.blur(); } else year.setAttribute('aria-invalid', 'true');
     paintHeard();
   };
   screen.frame = (dt) => {

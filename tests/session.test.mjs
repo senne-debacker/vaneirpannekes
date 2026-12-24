@@ -140,9 +140,9 @@ test('guesses are answered to whoever made them', () => {
   const { table, screen, do: run } = open({ seconds: 0 });
   const a = seat(table, 'a'), b = seat(table, 'b');
   run({ t: 'start' });
-  while (screen.view.card.photo) run({ t: 'skip' });
-  table.handle('a', { t: 'guess', title: screen.view.card.t });
-  assert.deepEqual(a.guesses, [{ t: 'guess', title: true, artist: false }]);
+  while (!screen.view.card.photo) run({ t: 'skip' });
+  table.handle('a', { t: 'guess', year: '1974' });
+  assert.deepEqual(a.guesses, [{ t: 'guess', year: 1974 }]);
   assert.equal(b.guesses.length, 0);
   table.close();
 });

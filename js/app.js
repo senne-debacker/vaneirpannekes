@@ -72,7 +72,7 @@ export const soundControl = () => {
 };
 
 /** A field with its picture and its name inside. */
-export const labelled = (input, name, text) => h('div', { class: 'say' }, input, h('label', { for: input.id }, text), icon(name), icon('check'));
+export const labelled = (input, name, text) => h('div', { class: 'say' }, input, h('label', { for: input.id }, text), icon(name));
 
 /** Four digits are quicker typed over than corrected: a tap selects them all. The wait is for the browser, which puts its cursor there last. */
 export function whole(input) {

@@ -11,7 +11,7 @@ Er zijn twee pagina's:
 
 ## Spelen
 
-1. **Foto's klaarzetten.** Eén persoon, de spelleider, kiest *Foto's klaarzetten* op de laptop en voegt alle foto's in één keer toe. Daarna krijgt elke foto een jaartal: typ het jaar, druk op Enter en de volgende foto verschijnt. Staat er een datum in het bestand of in de bestandsnaam, dan stelt het spel dat jaar voor. Kijk dat na, want bij scans klopt het vaak niet.
+1. **Foto's klaarzetten.** Eén persoon, de spelleider, kiest *Foto's klaarzetten* op de laptop en voegt alle foto's in één keer toe. Daarna krijgt elke foto een jaartal: typ het jaar, druk op Enter en de volgende foto verschijnt. Staat er een datum in het bestand of in de bestandsnaam, dan stelt het spel dat jaar voor. Kijk dat na, want bij scans klopt het vaak niet. Ligt een foto op haar kant? Kies *Foto's draaien* en tik erop.
 2. **Kopie bewaren.** Kies onderaan *Kopie bewaren*. Dat ene bestand bevat alle foto's en jaartallen.
 3. **Foto's van anderen.** Zie hieronder.
 4. **Nieuw spel.** Kies *Nieuw spel* op de laptop. De anderen scannen de QR-code met hun gsm en typen hun naam.

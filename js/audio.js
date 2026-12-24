@@ -156,10 +156,8 @@ export class Deck extends EventTarget {
     };
     if (name === 'pick') tone(620, 0, 0.07, 'triangle', 0.08, 760);
     if (name === 'lock') { tone(190, 0, 0.16, 'triangle', 0.2, 120); tone(1200, 0.02, 0.05, 'sine', 0.05); }
-    if (name === 'spark') [1320, 1760, 2640].forEach((f, i) => tone(f, i * 0.05, 0.22, 'sine', 0.07));
     if (name === 'lit') [392, 494, 587, 784].forEach((f, i) => tone(f, i * 0.06, 0.7, 'triangle', 0.1));
     if (name === 'miss') { tone(150, 0, 0.32, 'sawtooth', 0.07, 70); tone(156, 0.02, 0.3, 'sawtooth', 0.05, 66); }
-    if (name === 'nope') tone(220, 0, 0.1, 'triangle', 0.08, 180);
     if (name === 'tick') tone(980, 0, 0.04, 'sine', 0.05);
   }
 }

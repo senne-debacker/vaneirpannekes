@@ -14,7 +14,7 @@ const FROM = { naam: 'Voorstel uit de bestandsnaam.', bestand: 'Voorstel uit het
 
 /** back: [label, function, icon] for the button at the top left */
 export async function album(back) {
-  let cards = [], at = null, url = null, adding = null, stop = false, only = 'all', fetching = false;
+  let cards = [], at = null, url = null, adding = null, stop = false, only = 'all', fetching = false, turning = false, turns = Promise.resolve();
   const file = h('input', { type: 'file', accept: 'image/*,.heic,.heif', multiple: true, hidden: true, onchange: () => { bring([...file.files]); file.value = ''; } });
   const copy = h('input', { type: 'file', accept: '.tijdlijn', hidden: true, onchange: () => { if (copy.files[0]) restore(copy.files[0]); copy.value = ''; } });
   const count = h('p', { class: 'round' }), body = h('div', { class: 'album-body' });
@@ -102,10 +102,18 @@ export async function album(back) {
   }
 
   const tile = (c) => { const i = cards.indexOf(c), what = `${c.t || `Foto ${i + 1}`}, ${isYear(c.y) ? c.y : c.hint ? `misschien ${c.hint.year}` : 'nog geen jaartal'}`; return h('div', { class: `tile ${isYear(c.y) ? '' : 'open'} ${out(c) ? 'out' : ''}` },
-    h('button', { class: 'look', type: 'button', onclick: () => edit(i), 'aria-label': `${what}${c.by ? `, van ${c.by}` : ''}` },
+    h('button', { class: 'look', type: 'button', 'data-id': c.id, onclick: () => (turning ? turn(c) : edit(i)), 'aria-label': `${turning ? 'Draai ' : ''}${what}${c.by ? `, van ${c.by}` : ''}` },
       h('img', { src: c.thumb, alt: '', loading: 'lazy' }),
       h('span', { class: 'tag-year', style: isYear(c.y) ? { '--c': ERAS[decadeOf(c.y)].hex } : {} }, isYear(c.y) ? [h('i'), c.y] : c.hint ? `${c.hint.year}?` : '?')),
-    h('button', { class: 'pick', type: 'button', 'aria-pressed': String(!out(c)), 'aria-label': `${what}: laat meedoen`, onclick: () => choose(c, i) }, h('i', {}, icon('check')))); };
+    turning ? h('span', { class: 'pick turn' }, h('i', {}, icon('again'))) : h('button', { class: 'pick', type: 'button', 'aria-pressed': String(!out(c)), 'aria-label': `${what}: laat meedoen`, onclick: () => choose(c, i) }, h('i', {}, icon('check')))); };
+
+  /** Turned one after the other, so quick taps all count. */
+  function turn(c) {
+    turns = turns.then(() => photos.turn(c)).then(() => { const img = here() && body.querySelector(`[data-id="${c.id}"] img`); if (img) img.src = c.thumb; })
+      .catch((e) => { console.warn('Turn failed', e); toast('Deze foto draaien lukt niet.'); });
+    return turns;
+  }
+  const turnMode = (on) => { turning = on; grid(); scrollTo(0, 0); };
 
   async function choose(c, i) {
     Object.assign(c, { on: out(c), fresh: false });
@@ -139,16 +147,17 @@ export async function album(back) {
     }
     const open = todo().length, sure = hinted().length, n = fresh().length, sift = filter(), shown = cards.filter(VIEWS.find(([key]) => key === only)[2]);
     body.replaceChildren(...[
-      h('div', { class: 'tools' },
+      turning ? h('div', { class: 'tools turning' }, h('p', {}, icon('again'), 'Tik op een foto en ze draait.'), h('button', { class: 'btn hot', type: 'button', onclick: () => turnMode(false) }, icon('check'), 'Klaar')) : h('div', { class: 'tools' },
         n > 0 && h('button', { class: 'btn hot', type: 'button', onclick: () => edit(cards.findIndex((c) => c.fresh)) }, icon('eye'), `${plural(n, 'nieuwe foto', 'nieuwe foto’s')} bekijken`),
         n > 1 && only === 'fresh' && h('button', { class: 'btn', type: 'button', onclick: welcome }, icon('check'), `Alle ${n} laten meedoen`),
         open > 0 && h('button', { class: `btn ${n ? '' : 'hot'}`, type: 'button', onclick: () => edit(cards.indexOf(todo()[0])) }, icon('calendar'), 'Jaartallen invullen'),
         h('button', { class: `btn ${open || n ? '' : 'hot'}`, type: 'button', disabled: !!adding, onclick: pick }, icon('plus'), 'Foto’s toevoegen'),
         sure > 1 && h('button', { class: 'btn', type: 'button', onclick: accept }, icon('check'), `${sure} voorstellen overnemen`),
-        sharer()),
+        sharer(),
+        h('button', { class: 'btn', type: 'button', disabled: !!adding, onclick: () => turnMode(true) }, icon('again'), 'Foto’s draaien')),
       sift,
       shown.length ? h('div', { class: 'tiles' }, shown.map(tile)) : h('p', { class: 'kicker' }, 'Hier staat nu niets.'),
-      h('div', { class: 'tools after' },
+      !turning && h('div', { class: 'tools after' },
         h('button', { class: 'btn', type: 'button', disabled: !!adding, onclick: keep }, icon('save'), 'Kopie bewaren'),
         h('button', { class: 'btn', type: 'button', disabled: !!adding, onclick: () => copy.click() }, icon('open'), 'Kopie openen'),
         h('button', { class: 'btn', type: 'button', disabled: !!adding, onclick: wipe }, icon('bin'), 'Alles wissen')),
@@ -193,6 +202,8 @@ export async function album(back) {
     const go = async (to, must = false, more) => { if (await save(must, more)) { if (to == null) grid(); else edit(to); } };
     // First everything that still waits for your verdict, then what only lacks a year.
     const nextOpen = () => { const n = cards.length, after = (is) => { for (let k = 1; k < n; k++) if (is(cards[(i + k) % n])) return (i + k) % n; return null; }; return after((x) => x.fresh) ?? after((x) => !isYear(x.y) && !out(x)); };
+    const full = async () => { const f = await photos.files(c.id); if (at === i && f && here() && body.contains(img)) { forget(); url = URL.createObjectURL(f.big); img.src = url; } };
+    const turnBtn = h('button', { class: 'btn wide turn', type: 'button', onclick: async () => { turnBtn.disabled = true; await turn(c); await full(); turnBtn.disabled = false; } }, icon('again'), 'Draaien');
     const step = (d, name, label) => h('button', { class: 'iconbtn', type: 'button', 'aria-label': label, disabled: !cards[i + d], onclick: () => go(i + d) }, icon(name));
     body.className = 'album-body one';
     body.replaceChildren(
@@ -204,6 +215,7 @@ export async function album(back) {
         labelled(what, 'text', 'Wie of wat? (mag leeg)'),
         h('p', { class: 'fine' }, 'Dit tekstje verschijnt pas samen met het antwoord.'),
         h('button', { class: 'btn hot wide', type: 'submit' }, icon('check'), c.fresh ? 'Laat meedoen' : nextOpen() == null ? 'Klaar' : 'Bewaren en volgende'),
+        turnBtn,
         h('button', { class: 'btn wide', type: 'button', onclick: () => (out(c) && !c.fresh ? go(i, false, { on: true }) : go(c.fresh ? nextOpen() : i, false, { on: false, fresh: false })) }, icon(out(c) && !c.fresh ? 'check' : 'cross'), out(c) && !c.fresh ? 'Toch laten meedoen' : 'Niet laten meedoen'),
         h('button', { class: 'btn wide', type: 'button', onclick: async () => {
           if (!await ask('Deze foto wissen?', 'Ze verdwijnt alleen uit dit spel. Het bestand op je toestel blijft staan.', 'Wissen', 'Annuleren', 'bin')) return;
@@ -211,8 +223,7 @@ export async function album(back) {
           if (cards.length) edit(Math.min(i, cards.length - 1)); else grid();
         } }, icon('bin'), 'Foto wissen')));
     if (matchMedia('(pointer: fine)').matches) { year.focus(); year.select(); }
-    const f = await photos.files(c.id);
-    if (at === i && f && here() && body.contains(img)) { url = URL.createObjectURL(f.big); img.src = url; }
+    await full();
   }
 
   // Dropping photos anywhere on the page works too.

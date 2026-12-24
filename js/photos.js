@@ -167,6 +167,17 @@ export async function add(file, known = null) {
   return card;
 }
 
+/** A quarter turn to the right, for a scan or a photo that lies on its side. Every size is made again. */
+export async function turn(card) {
+  const img = await decode((await files(card.id)).big), c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = img.naturalHeight; c.height = img.naturalWidth;
+  g.setTransform(0, 1, -1, 0, c.width, 0);
+  g.drawImage(img, 0, 0);
+  const { big, phone, thumb, ratio } = sizes(c);
+  c.width = c.height = 0;
+  await put(Object.assign(card, { thumb, ratio }), { id: card.id, big, phone });
+}
+
 /** Whether a photo is in the game. */
 export const plays = (c) => isYear(c.y) && c.on !== false;
 
